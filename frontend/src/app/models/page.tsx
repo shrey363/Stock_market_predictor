@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { GitCompare, Table2 } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { Plot, buildLayout, useThemeColors } from "@/components/Plot";
 import { fetchApi, pct } from "@/lib/api";
@@ -52,7 +53,10 @@ export default function ModelsPage() {
   return (
     <div className="stack">
       <header className="page-header">
-        <h2>Model comparison</h2>
+        <h2 className="icon-inline">
+          <GitCompare size={20} strokeWidth={1.75} aria-hidden="true" />
+          Model comparison
+        </h2>
         <p>
           <strong>Adding news made no distinguishable difference</strong> — balanced accuracy
           moved from {m.market_only.balanced_accuracy.toFixed(3)} to{" "}
@@ -102,7 +106,10 @@ export default function ModelsPage() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>News classifier vs. naive baseline</h2>
+          <h2 className="icon-inline">
+            <Table2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            News classifier vs. naive baseline
+          </h2>
           <span className="label">Evaluated on 200 human-labelled headlines</span>
         </div>
         <div className="table-wrap">

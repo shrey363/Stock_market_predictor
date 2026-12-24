@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Award, Wallet } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { Plot, buildLayout, useThemeColors } from "@/components/Plot";
 import { fetchApi, money, pct } from "@/lib/api";
@@ -96,7 +97,10 @@ export default function SimulationPage() {
   return (
     <div className="stack">
       <header className="page-header">
-        <h2>Trading simulation</h2>
+        <h2 className="icon-inline">
+          <Wallet size={20} strokeWidth={1.75} aria-hidden="true" />
+          Trading simulation
+        </h2>
         <p>
           <strong>The agent does not reliably beat cash</strong> — only one of three training runs
           ended above $100,000 on the 182 unseen test days.
@@ -105,7 +109,10 @@ export default function SimulationPage() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Final comparison</h2>
+          <h2 className="icon-inline">
+            <Award size={18} strokeWidth={1.75} aria-hidden="true" />
+            Final comparison
+          </h2>
           <span className="label">Sorted by total return</span>
         </div>
         <div className="table-wrap">

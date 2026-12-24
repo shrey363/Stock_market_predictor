@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { AlertTriangle, BookOpen, ShieldCheck } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { fetchApi } from "@/lib/api";
 import { formatDate } from "@/lib/labels";
@@ -34,12 +35,18 @@ export default function MethodologyPage() {
   return (
     <div className="stack prose">
       <header className="page-header">
-        <h2>Methodology &amp; caveats</h2>
+        <h2 className="icon-inline">
+          <BookOpen size={20} strokeWidth={1.75} aria-hidden="true" />
+          Methodology &amp; caveats
+        </h2>
         <p>How are splits, cutoffs, and simulated trades kept honest?</p>
       </header>
 
       <section className="panel">
-        <h2>Evaluation contract</h2>
+        <h2 className="icon-inline">
+          <ShieldCheck size={18} strokeWidth={1.75} aria-hidden="true" />
+          Evaluation contract
+        </h2>
         <ul>
           <li>Prediction cutoff: {data.prediction_cutoff.news_rule}</li>
           <li>
@@ -52,7 +59,10 @@ export default function MethodologyPage() {
       </section>
 
       <section className="panel">
-        <h2>Caveats: Models</h2>
+        <h2 className="icon-inline">
+          <AlertTriangle size={18} strokeWidth={1.75} aria-hidden="true" />
+          Caveats: Models
+        </h2>
         <ul>
           {data.limitations.models.map((item, idx) => (
             <li key={idx}>{item}</li>

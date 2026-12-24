@@ -2,15 +2,21 @@
 
 import { useEffect, useMemo, useState } from "react";
 import {
+  Bot,
+  Calendar,
   Check,
   ChevronLeft,
   ChevronRight,
+  Eye,
   Newspaper,
   Pause,
   Play,
   RotateCcw,
+  Sunrise,
+  Sunset,
   TrendingDown,
   TrendingUp,
+  Wallet,
   X,
 } from "lucide-react";
 import { Plot, buildLayout, useThemeColors } from "./Plot";
@@ -334,7 +340,10 @@ export function LiveReplay({
           </button>
         </div>
 
-        <span className="playback-date">{formatDate(current.session_date)}</span>
+        <span className="playback-date icon-inline">
+          <Calendar size={15} strokeWidth={1.75} aria-hidden="true" />
+          {formatDate(current.session_date)}
+        </span>
 
         <input
           className="playback-slider"
@@ -377,12 +386,13 @@ export function LiveReplay({
                   Open {fmtPx(current.open)} · Close {fmtPx(current.close)}
                 </span>
               </div>
-              <label className="panel-tools">
+              <label className="panel-tools icon-inline">
                 <input
                   type="checkbox"
                   checked={revealFuture}
                   onChange={(e) => setRevealFuture(e.target.checked)}
                 />
+                <Eye size={14} strokeWidth={1.75} aria-hidden="true" />
                 Reveal future path
               </label>
             </div>
@@ -401,7 +411,10 @@ export function LiveReplay({
           <section className="panel">
             <div className="panel-head">
               <div className="panel-head-title">
-                <h2>Portfolio value</h2>
+                <h2 className="icon-inline">
+                  <Wallet size={18} strokeWidth={1.75} aria-hidden="true" />
+                  Portfolio value
+                </h2>
                 {netPnl !== null && netPnlPct !== null && (
                   <span className={`label ${netPnl >= 0 ? "up-text" : "down-text"}`}>
                     {(netPnl >= 0 ? "+" : "") + money(netPnl)} (
@@ -436,7 +449,10 @@ export function LiveReplay({
 
         <aside className="panel replay-decision">
           <div>
-            <h3>Before the open</h3>
+            <h3 className="icon-inline">
+              <Sunrise size={15} strokeWidth={1.75} aria-hidden="true" />
+              Before the open
+            </h3>
             <div className="key-fig">
               Model: {modelCall}, {probPct}%
             </div>
@@ -448,8 +464,9 @@ export function LiveReplay({
               <div className="prob-bar-fill" style={{ width: `${probPct}%` }} />
               <div className="prob-bar-mid" title="50%" />
             </div>
-            <p>
-              <span className="label">Agent: </span>
+            <p className="icon-inline">
+              <Bot size={15} strokeWidth={1.75} aria-hidden="true" />
+              <span className="label">Agent:</span>
               {agentActionText(
                 curStratRow?.action_name,
                 curStratRow?.executed,
@@ -459,7 +476,10 @@ export function LiveReplay({
           </div>
 
           <div className="divider-top">
-            <h3>After the close</h3>
+            <h3 className="icon-inline">
+              <Sunset size={15} strokeWidth={1.75} aria-hidden="true" />
+              After the close
+            </h3>
             <div
               className={`key-fig icon-inline ${
                 current.next_session_return >= 0 ? "up-text" : "down-text"

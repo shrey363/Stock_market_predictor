@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Search } from "lucide-react";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Newspaper, Search, Tag } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { fetchApi } from "@/lib/api";
 import { categoryLabel, formatDate, sentimentLabel } from "@/lib/labels";
@@ -64,7 +64,10 @@ export default function NewsPage() {
   return (
     <div className="stack">
       <header className="page-header">
-        <h2>News archive</h2>
+        <h2 className="icon-inline">
+          <Newspaper size={20} strokeWidth={1.75} aria-hidden="true" />
+          News archive
+        </h2>
         <p>
           How did the rule classifier label the 5,930 political headlines? Click any row to
           inspect matched keywords.
@@ -137,7 +140,16 @@ export default function NewsPage() {
                       <td style={{ whiteSpace: "nowrap" }}>
                         {formatDate(row.published_at)}
                       </td>
-                      <td>{row.headline}</td>
+                      <td>
+                        <span className="icon-inline">
+                          {isOpen ? (
+                            <ChevronUp size={14} strokeWidth={1.75} aria-hidden="true" />
+                          ) : (
+                            <ChevronDown size={14} strokeWidth={1.75} aria-hidden="true" />
+                          )}
+                          {row.headline}
+                        </span>
+                      </td>
                       <td>
                         <span className="tag">{categoryLabel(row.event_category)}</span>
                       </td>
@@ -148,8 +160,11 @@ export default function NewsPage() {
                     {isOpen && (
                       <tr>
                         <td colSpan={4} className="label">
-                          Matched keywords: {row.matched_keywords || "None"} · Source:{" "}
-                          {row.source}
+                          <span className="icon-inline">
+                            <Tag size={13} strokeWidth={1.75} aria-hidden="true" />
+                            Matched keywords: {row.matched_keywords || "None"} · Source:{" "}
+                            {row.source}
+                          </span>
                         </td>
                       </tr>
                     )}

@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { Check, X } from "lucide-react";
+import { Check, List, Target, X } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { Plot, buildLayout, useThemeColors } from "@/components/Plot";
 import { fetchApi, pct } from "@/lib/api";
@@ -45,7 +45,10 @@ export default function PredictionsPage() {
   return (
     <div className="stack">
       <header className="page-header">
-        <h2>Held-out predictions</h2>
+        <h2 className="icon-inline">
+          <Target size={20} strokeWidth={1.75} aria-hidden="true" />
+          Held-out predictions
+        </h2>
         <p>
           How confident were the market-only and news-aware models across the 182 unseen test
           sessions?
@@ -127,7 +130,10 @@ export default function PredictionsPage() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Session log</h2>
+          <h2 className="icon-inline">
+            <List size={18} strokeWidth={1.75} aria-hidden="true" />
+            Session log
+          </h2>
           <span className="label">All {data.rows.length} unseen sessions</span>
         </div>
         <div className="table-wrap" style={{ maxHeight: 420 }}>

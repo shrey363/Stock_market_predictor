@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { Activity, BarChart2, CandlestickChart } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { Plot, buildLayout, useThemeColors } from "@/components/Plot";
 import { fetchApi, fmtPx, fmtVol, pct } from "@/lib/api";
@@ -61,7 +62,10 @@ export default function MarketPage() {
   return (
     <div className="stack">
       <header className="page-header">
-        <h2>Market history ({data.instrument})</h2>
+        <h2 className="icon-inline">
+          <CandlestickChart size={20} strokeWidth={1.75} aria-hidden="true" />
+          Market history ({data.instrument})
+        </h2>
         <p>How did {data.instrument} price, volume, and momentum move over the study window?</p>
       </header>
 
@@ -112,7 +116,10 @@ export default function MarketPage() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Volume</h2>
+          <h2 className="icon-inline">
+            <BarChart2 size={18} strokeWidth={1.75} aria-hidden="true" />
+            Volume
+          </h2>
           <span className="label">Shares traded per session</span>
         </div>
         <Plot
@@ -174,7 +181,10 @@ export default function MarketPage() {
 
       <section className="panel">
         <div className="panel-head">
-          <h2>Relative strength index (14-day)</h2>
+          <h2 className="icon-inline">
+            <Activity size={18} strokeWidth={1.75} aria-hidden="true" />
+            Relative strength index (14-day)
+          </h2>
           <span className="label">Dashed lines mark 30 and 70</span>
         </div>
         <Plot

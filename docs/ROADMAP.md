@@ -154,6 +154,9 @@ Newest first. Every substantive action gets an entry: date, what changed, files 
 
 ### 2026-12-24
 
+- **Extended `lucide-react` icons across the navbar, Replay panels, and all sub-pages.**
+  - **What changed:** Added subtle icons to nav links (`Navbar.tsx`), Replay headers/controls (`Calendar`, `Eye`, `Wallet`, `Sunrise`, `Sunset`, `Bot` in `LiveReplay.tsx`), and sub-page headings/tables (`market`, `news`, `predictions`, `models`, `simulation`, `methodology`).
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
 - **Added `lucide-react` icons throughout the Next.js frontend.**
   - **What changed:** Installed `lucide-react` (`1.96.0`) in `frontend/` and replaced all text/symbol icons across `Navbar.tsx` (`CandlestickChart`), `LiveReplay.tsx` (`Play`, `Pause`, `ChevronLeft`, `ChevronRight`, `RotateCcw`, `TrendingUp`, `TrendingDown`, `Check`, `X`, `Newspaper`), `PageState.tsx` (`AlertCircle`, `RotateCcw`), `news/page.tsx` (`Search`, `ChevronLeft`, `ChevronRight`), and `predictions/page.tsx` (`Check`, `X`).
   - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
