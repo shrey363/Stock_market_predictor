@@ -2,6 +2,8 @@
 
 Basic system architecture for the **Geopolitical Event-Aware Stock Market Prediction and Trading** project. This describes the *target* design; components are implemented phase by phase per [ROADMAP.md](ROADMAP.md). **Phases 1–5 are implemented** — ingestion, cleaning, inspection, event classification, sentiment scoring, the review/evaluation tooling, market feature engineering, pre-cutoff news aggregation, chronological splitting, the naive plus market-only baselines, the market-plus-news comparison, and the deterministic trading simulator with its benchmarks live in `src/stock_project/` (§10 lists exactly what exists). Phase 2's classifier has been **evaluated against 200 human labels** (weak on rare categories: balanced accuracy 0.423, kappa 0.270). The Gymnasium wrapper and RL training, plus the `backend/` and `frontend/` layers, are still target design.
 
+> **Proposed future direction (not implemented):** [PROPOSAL.md](PROPOSAL.md) reframes the research from next-session direction prediction to event-level news-impact measurement, fixing the target and evaluation before any data or model change. It is a proposal only; the implemented architecture below is unchanged.
+
 - Specification: [PROJECT_DESCRIPTION.md](../PROJECT_DESCRIPTION.md)
 - Overview and setup: [README.md](../README.md)
 - Agent and process rules: [AGENTS.md](../AGENTS.md)

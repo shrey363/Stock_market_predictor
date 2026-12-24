@@ -8,7 +8,7 @@ Living progress tracker for the **Geopolitical Event-Aware Stock Market Predicti
 - Setup and overview: [README.md](../README.md).
 - Target design: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Overall status:** Phases 1–6 are implemented and verified; Phase 7's read-only Flask API and React + Plotly dashboard are implemented. The **6 Phase 7 contract tests pass**; the last complete project-venv run before Phase 7 was **250/250 passing**, while the post-Phase-7 full-suite rerun is still required before final completion (a global-Anaconda run is invalid because it lacks Gymnasium). Pipeline: `SPY` daily bars (1,259 sessions) → 1,209 feature rows → chronological 846/181/182 split → supervised comparisons, deterministic simulation, and PPO. Honest results: the news classifier is weak on rare classes; market+news balanced accuracy **0.514** vs. market-only **0.506** is indistinguishable from noise; Phase 5 momentum loses **33.13%**; Phase 6 PPO averages **−4.94%** on the held-out period (seed range **+0.84% to −8.14%**) and is not reliably better than cash. **Next action:** run the complete suite in `.venv`, launch/inspect the dashboard, refresh Graphify, then mark Phase 7 and the project complete.
+**Overall status:** Phases 1–6 are implemented and verified; Phase 7's read-only Flask API and React + Plotly dashboard are implemented. The **6 Phase 7 contract tests pass**; the last complete project-venv run before Phase 7 was **250/250 passing**, while the post-Phase-7 full-suite rerun is still required before final completion (a global-Anaconda run is invalid because it lacks Gymnasium). Pipeline: `SPY` daily bars (1,259 sessions) → 1,209 feature rows → chronological 846/181/182 split → supervised comparisons, deterministic simulation, and PPO. Honest results: the news classifier is weak on rare classes; market+news balanced accuracy **0.514** vs. market-only **0.506** is indistinguishable from noise; Phase 5 momentum loses **33.13%**; Phase 6 PPO averages **−4.94%** on the held-out period (seed range **+0.84% to −8.14%**) and is not reliably better than cash. **Next action:** run the complete suite in `.venv`, launch/inspect the dashboard, refresh Graphify, then mark Phase 7 and the project complete. A **proposed Phase 8** design ([PROPOSAL.md](PROPOSAL.md), 2026-12-02) reframes the work from next-day direction prediction to event-level news-impact measurement; it is proposal only — no code or tests exist yet.
 
 ---
 
@@ -118,6 +118,18 @@ buy-and-hold **+42.53%** (1 trade, 99.64 costs, 34.03% max drawdown); momentum-5
 - [x] Document setup, reproduction commands, and limitations in the README. — Phase 6/7 commands, local-only/read-only behavior, CDN requirement, testing state and limitations are explicit.
 - [x] Compile the final report including failed experiments and honest caveats. — `docs/FINAL_REPORT.md` records weak classification, inconclusive news features, failed momentum, seed-sensitive PPO, scope limits and reproduction.
 
+## Phase 8 — Proposed: news-impact measurement (NOT IMPLEMENTED)
+
+**Status:** proposal only (2026-12-02). No code, tests, or artifacts exist. Full design: [PROPOSAL.md](PROPOSAL.md). This phase does **not** edit `PROJECT_DESCRIPTION.md`; adopting it would require a separate team decision on the research question.
+
+**Rationale:** the model is not the bottleneck. The binding constraints are target definition, evaluation power, and news signal. This phase fixes the target and evaluation **first**, then data, then features, then models — one variable at a time.
+
+- [ ] **A. Fix the target.** Define an event-level dataset contract (article × affected asset, UTC timestamps, entity mapping), abnormal-return/CAR outcomes with market-model normal returns, event/estimation windows, controls, and explicit anti-leakage rules.
+- [ ] **B. Fix the evaluation.** Walk-forward chronological splits, multiple instruments and windows, IC / out-of-sample R² / sign-hit-rate with block-bootstrap confidence intervals, multiple-testing correction, mandatory baselines, and pre-registered success criteria.
+- [ ] **C. Data upgrade (gated).** Archive-first raw news capture; long-history event feed plus recent/live financial feed; licence and coverage checks recorded in `docs/dataset_notes.md`.
+- [ ] **D. Feature upgrade (gated).** Ex-ante impact fields (relevance, severity, novelty, entities, direction, confidence) from an LLM with pinned model/prompt and a human-audited sample.
+- [ ] **E. Model ladder (gated).** Regularized linear → gradient boosting; deep learning deferred until the data size justifies it (criteria in the proposal).
+
 ---
 
 ## Definition of Done
@@ -139,6 +151,16 @@ Mirrors §19 of the specification — the project is complete when:
 ## Change Log
 
 Newest first. Every substantive action gets an entry: date, what changed, files touched, and verification.
+
+### 2026-12-02
+
+- **Proposed Phase 8: reframe the research from next-session direction prediction to event-level news-impact measurement (documentation only).** Added [PROPOSAL.md](PROPOSAL.md) and a proposed Phase 8 checklist. The design fixes the **target and evaluation first**, because the model is not the binding constraint: the current 182-session, one-instrument setup cannot detect a small effect, and next-day index direction is close to the hardest possible target.
+  - **Phase A (target):** event dataset contract (article × affected asset, UTC `published_at`/`available_from`, entity mapping, traceability), abnormal-return outcomes using a market-model normal return (`AR`, `CAR` over `[0,+1]`, `[+1,+5]`), magnitude/volatility alternatives, estimation `[-120,-21]` vs event windows, controls, and explicit anti-leakage/anti-circularity rules (no event selection by outcome; no ex-post field as a feature; guards as assertions).
+  - **Phase B (evaluation):** walk-forward chronological splits, multiple instruments and windows, out-of-sample R² / Spearman IC / sign-hit rate with block-bootstrap CIs, multiple-testing correction, mandatory baselines, and pre-registered success criteria.
+  - **Later, gated phases:** C data (archive-first capture; long-history event feed plus recent financial feed; licence checks), D features (ex-ante LLM impact fields with a human-audited sample), E model ladder (regularized linear → gradient boosting; deep learning deferred until data size justifies it).
+  - **Explicitly not done:** no code, tests, data, config, or artifacts were added; `PROJECT_DESCRIPTION.md` was **not** edited. Adopting the reframed research question needs a separate team decision.
+  - **Files touched:** `docs/PROPOSAL.md` (new), `docs/ROADMAP.md`, `README.md` (tree, phase table, references), `docs/ARCHITECTURE.md` (proposed-direction pointer), `AGENTS.md` (current-state line).
+  - **Tests:** none apply — documentation-only change with no code path altered. The pending post-Phase-7 full-suite rerun in `.venv` is unaffected and still required; this entry does not claim it was run. Verified: relative links resolve and the proposed work is consistently labelled "proposal only / not implemented" across all five files.
 
 ### 2026-11-22
 

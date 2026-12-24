@@ -85,6 +85,7 @@ geopolitical-stock-predictor/
 └── docs/
     ├── ARCHITECTURE.md         # System design: data flow, layers, invariants, contracts
     ├── FINAL_REPORT.md         # Results, failures, caveats, and reproduction summary
+    ├── PROPOSAL.md             # Proposed Phase 8: news-impact measurement (not implemented)
     ├── ROADMAP.md              # Live progress log — updated with every change
     ├── dataset_notes.md        # Dataset provenance, licences, coverage, gaps
     ├── annotation_guidelines.md # Event taxonomy, tie-breaks, labelling workflow (Phase 2)
@@ -106,6 +107,7 @@ Full detail, checklists, and the running change log live in **[docs/ROADMAP.md](
 | 5 | Trading simulator | Tested historical simulator | **Done** — deterministic long-only engine; buy-and-hold +42.53%, momentum-5 −33.13% after 323 trades and 31,227.96 costs |
 | 6 | Reinforcement learning | RL evaluation report with metrics and limitations | **Done** — all 15 checks pass; mean PPO return −4.94%, large seed spread |
 | 7 | Dashboard and final integration | Working demo and final report | **In verification** — API/dashboard implemented; focused 5-test contract passes |
+| 8 | *Proposed:* news-impact measurement | Event-level impact study with a fixed target/evaluation harness | **Proposal only** — [docs/PROPOSAL.md](docs/PROPOSAL.md); no code yet |
 
 ## Getting started
 
@@ -290,4 +292,5 @@ Treat every number this project produces as a model output for study — never a
 - [docs/ROADMAP.md](docs/ROADMAP.md) — step-by-step progress and change log.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented architecture: data flow, layers, design invariants, API surface.
 - [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) — final results, failed experiments, limitations, and reproduction summary.
+- [docs/PROPOSAL.md](docs/PROPOSAL.md) — proposed Phase 8: event-level news-impact design, target/evaluation fixes, data and model ladder (not implemented).
 - [AGENTS.md](AGENTS.md) — operating rules for coding agents: doc-update duties, testing and data conventions, guardrails.
