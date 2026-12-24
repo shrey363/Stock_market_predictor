@@ -22,3 +22,9 @@ data/interim/
 data/processed/
 
 graphify-out/
+
+# Next.js frontend build & dependencies
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+frontend/next-env.d.ts

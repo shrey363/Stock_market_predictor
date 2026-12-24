@@ -72,8 +72,8 @@ Basic system architecture for the **Geopolitical Event-Aware Stock Market Predic
 | **Features** | `features/technical_indicators.py`, `features/news_features.py` | Session-level market indicators; news aggregation using only pre-cutoff articles; explicit no-news indicator |
 | **Models** | `models/train_baseline.py`, `train_news_aware.py`, `evaluate.py` | Naive baseline, market-only and market+news models with matched settings; chronological evaluation |
 | **Trading** | `trading/simulator.py`, `gym_env.py`, `train_rl.py` | Deterministic portfolio simulator, Gymnasium wrapper, SB3 training, benchmark strategies |
-| **Backend** | `src/stock_project/backend/app.py` (Flask) | Implemented read-only JSON API over saved datasets and experiment results; also serves the dashboard |
-| **Frontend** | `frontend/index.html` (React + Plotly) | Implemented single-page dashboard with all six specification sections and accessible table views |
+| **Backend** | `src/stock_project/backend/app.py` (Flask) | Implemented read-only JSON API over saved datasets and experiment results |
+| **Frontend** | `frontend/` (Next.js App Router + Plotly) | Implemented multi-page dashboard (`/`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, `/methodology`) proxying `/api/*` to Flask |
 | **Common** | `common/` | Config loading, paths, logging, seeds |
 
 ## 3. Key design rules
@@ -105,6 +105,7 @@ Storage stays CSV/JSON on disk until a real need arises; MongoDB is explicitly a
 
 | Endpoint | Returns |
 |---|---|
+| `GET /live-replay` | Pre-joined unseen test timeline (OHLCV + SMAs + predictions), simulation rows, and pre-cutoff news |
 | `GET /market` | OHLCV + indicators for the configured instrument(s) |
 | `GET /news` | Classified headlines with category, sentiment, timestamps |
 | `GET /predictions` | Per-session predicted probability/direction + top features |

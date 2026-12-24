@@ -70,7 +70,9 @@ geopolitical-stock-predictor/
 │   ├── trading/                # simulator.py, gym_env.py, train_rl.py (Phases 5–6)
 │   └── backend/                # read-only Flask API + dashboard server (Phase 7)
 ├── frontend/
-│   └── index.html               # React + Plotly dashboard, served by Flask
+│   ├── package.json             # Next.js 15 + React 19 + Plotly.js dependencies
+│   ├── next.config.mjs          # Rewrites /api/* -> http://127.0.0.1:5000/*
+│   └── src/                     # App Router pages (/, /market, /news, /predictions, /models, /simulation, /methodology)
 ├── tests/
 │   ├── conftest.py             # Offline fixtures (synthetic, hand-checkable)
 │   ├── fixtures/               # Tiny CSV/JSONL fixtures used by the tests
@@ -231,12 +233,18 @@ Writes `phase6_rl_report.json` and `phase6_test_portfolio_values.csv`. Candidate
 
 ### Running Phase 7
 
+Start the read-only Flask JSON API (Terminal 1) and the Next.js frontend (Terminal 2):
+
 ```bash
+# Terminal 1 — Flask JSON API (http://127.0.0.1:5000)
 python -m stock_project.backend.app --config configs/config.example.yaml
-# open http://127.0.0.1:5000
+
+# Terminal 2 — Next.js frontend (http://127.0.0.1:3000)
+pnpm --dir frontend install
+pnpm --dir frontend dev
 ```
 
-The Flask application exposes `/market`, `/news`, `/predictions`, `/models`, `/simulation`, and `/methodology`, and serves the React + Plotly dashboard at `/`. It is loopback-only and read-only: every displayed number comes from a saved CSV/JSON artifact, and no request trains a model or runs a simulation. React and Plotly are pinned CDN assets, so charts require browser internet access; API reads and tests are offline.
+The Flask application exposes `/live-replay`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, and `/methodology`. It is loopback-only and read-only: every displayed number comes from a saved CSV/JSON artifact, and no request trains a model or runs a simulation. Next.js proxies `/api/*` to the Flask backend via `frontend/next.config.mjs`.
 
 ## Testing
 

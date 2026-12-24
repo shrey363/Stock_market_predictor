@@ -4,9 +4,6 @@ from __future__ import annotations
 
 import json
 from pathlib import Path
-import re
-import shutil
-import subprocess
 
 import pandas as pd
 import pytest
@@ -50,9 +47,6 @@ def phase7_root(tmp_path: Path, config_path: Path) -> Path:
     write_json(tmp_path, "phase5_simulation_report.json", {"execution_rules": {"timing": "open to close"}, "limitations": ["historical"]})
     strategy = {"strategy": "ppo_seed_0", "sessions": 1, "final_value": 1000.0, "total_return": 0.0, "number_of_trades": 0, "total_transaction_costs": 0.0, "max_drawdown": 0.0, "sharpe_ratio": None, "seed": 0}
     write_json(tmp_path, "phase6_rl_report.json", {"environment": {"actions": {"hold": 0}}, "protocol": {"seeds": [0]}, "selection": {"selected": {"name": "ppo"}}, "test": {"period": {"sessions": 1, "first_session": "2022-01-03", "last_session": "2022-01-03"}, "agent": {"per_seed": [strategy], "aggregate": {"mean_total_return": 0.0}}, "benchmarks": {}}, "limitations": ["stochastic"]})
-    frontend = tmp_path / "frontend"
-    frontend.mkdir()
-    frontend.joinpath("index.html").write_text("<!doctype html><title>Dashboard fixture</title>", encoding="utf-8")
     return tmp_path
 
 
@@ -97,16 +91,14 @@ def test_missing_artifact_is_an_actionable_service_error(client, phase7_root: Pa
     assert "phase6_rl_report.json" in response.get_json()["detail"]
 
 
-def test_dashboard_is_served_and_names_every_required_section(client):
+def test_api_root_lists_endpoints_and_disables_cache(client):
     response = client.get("/")
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
-    assert b"Dashboard fixture" in response.data
-    for section in ("market", "news", "predictions", "models", "simulation", "methodology"):
-        page = client.get(f"/view/{section}")
-        assert page.status_code == 200
-        assert b"Dashboard fixture" in page.data
-    assert client.get("/view/unknown").status_code == 404
+    payload = response.get_json()
+    assert payload["read_only"] is True
+    for route in ("/live-replay", "/market", "/news", "/predictions", "/models", "/simulation", "/methodology"):
+        assert route in payload["endpoints"]
 
 
 def test_live_replay_endpoint_serves_joined_saved_artifacts(client):
@@ -121,26 +113,15 @@ def test_live_replay_endpoint_serves_joined_saved_artifacts(client):
     assert client.post("/live-replay").status_code == 405
 
 
-def test_real_dashboard_reads_api_routes_and_contains_responsible_use_copy():
-    page = (Path(__file__).parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
-    for route in ("/market", "/news", "/predictions", "/models", "/simulation", "/methodology"):
-        assert route in page
-    for section in ("Live replay (unseen test data)", "Market overview", "News explorer", "Prediction view", "Model comparison", "Trading simulation", "Methodology & limitations"):
-        assert section in page
-    assert "not a trading signal" in page
-    assert "Accessible table view" in page
-    assert "ReactDOM.createRoot" in page and "Plotly.react" in page
-    assert 'rel="icon"' in page
-
-
-def test_inline_dashboard_javascript_parses_when_node_is_available():
-    node = shutil.which("node")
-    if node is None:
-        pytest.skip("Node is optional; browser assets have no local build step")
-    page = (Path(__file__).parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
-    scripts = [source for source in re.findall(r"<script(?: [^>]*)?>([\s\S]*?)</script>", page) if source.strip()]
-    for source in scripts:
-        result = subprocess.run(
-            [node, "--check", "-"], input=source.encode("utf-8"), capture_output=True, check=False
-        )
-        assert result.returncode == 0, result.stderr.decode("utf-8", errors="replace")
+def test_nextjs_frontend_has_dedicated_pages_and_responsible_use_copy():
+    frontend = Path(__file__).parents[1] / "frontend"
+    assert not (frontend / "index.html").exists()
+    app_dir = frontend / "src" / "app"
+    for page_rel in ("page.tsx", "market/page.tsx", "news/page.tsx", "predictions/page.tsx", "models/page.tsx", "simulation/page.tsx", "methodology/page.tsx"):
+        assert (app_dir / page_rel).exists()
+    sources = "\n".join(p.read_text(encoding="utf-8") for p in (frontend / "src").rglob("*.ts*"))
+    for route in ("/live-replay", "/market", "/news", "/predictions", "/models", "/simulation", "/methodology"):
+        assert route in sources
+    assert "not a trading signal" in sources
+    assert "Accessible table view" in sources
+    assert "plotly.js-dist-min" in sources

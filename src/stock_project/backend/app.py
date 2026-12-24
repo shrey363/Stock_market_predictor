@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 
 from ..common.config import Config, load_config
 from ..common.paths import project_root, results_dir
@@ -63,10 +63,9 @@ def _report(root: Path, filename: str) -> dict[str, Any]:
 
 
 def create_app(config: Config | None = None, *, root: Path | str | None = None) -> Flask:
-    """Create the read-only dashboard application, optionally rooted at a test directory."""
+    """Create the read-only JSON API application, optionally rooted at a test directory."""
     base = project_root(root).resolve()
     config = config or load_config()
-    frontend = base / "frontend"
     app = Flask(__name__, static_folder=None)
 
     @app.errorhandler(FileNotFoundError)
@@ -84,15 +83,14 @@ def create_app(config: Config | None = None, *, root: Path | str | None = None) 
         return response
 
     @app.get("/")
-    def dashboard():
-        return send_from_directory(frontend, "index.html")
-
-    @app.get("/view/<section>")
-    def section_page(section: str):
-        valid = {"live-replay", "market", "news", "predictions", "models", "simulation", "methodology"}
-        if section not in valid:
-            return jsonify({"error": "not_found", "detail": f"unknown dashboard page: {section}"}), 404
-        return send_from_directory(frontend, "index.html")
+    def index():
+        return jsonify(
+            {
+                "service": "stock-predictor-api",
+                "read_only": True,
+                "endpoints": ["/live-replay", "/market", "/news", "/predictions", "/models", "/simulation", "/methodology"],
+            }
+        )
 
     @app.get("/live-replay")
     def live_replay():
