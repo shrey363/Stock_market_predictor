@@ -154,6 +154,9 @@ Newest first. Every substantive action gets an entry: date, what changed, files 
 
 ### 2026-12-24
 
+- **Added `lucide-react` icons throughout the Next.js frontend.**
+  - **What changed:** Installed `lucide-react` (`1.96.0`) in `frontend/` and replaced all text/symbol icons across `Navbar.tsx` (`CandlestickChart`), `LiveReplay.tsx` (`Play`, `Pause`, `ChevronLeft`, `ChevronRight`, `RotateCcw`, `TrendingUp`, `TrendingDown`, `Check`, `X`, `Newspaper`), `PageState.tsx` (`AlertCircle`, `RotateCcw`), `news/page.tsx` (`Search`, `ChevronLeft`, `ChevronRight`), and `predictions/page.tsx` (`Check`, `X`).
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
 - **Redesigned the Next.js dashboard around a cohesive visual system, human-readable labels, and the before-open / after-close Replay layout.**
   - **Visual system (`globals.css`, `layout.tsx`, `Plot.tsx`):** Added light/dark palettes (`#EEF1F4`/`#FFFFFF`/`#16202A` and `#10151B`/`#19212A`/`#E8EDF2` with `#2450B2`/`#7EA6F0`, `#0F7B5F`/`#4CC39B`, `#B4382F`/`#F0847A`), `IBM Plex Sans` with `tabular-nums`, 8/16/24px spacing, 1px divider borders with 6px radius (no nested bordered panels), and live `prefers-color-scheme` chart updates.
   - **Human-readable labels (`labels.ts`):** Mapped internal identifiers (`ppo_seed_0` → `Agent, run 1`, `buy_and_hold` → `Buy and hold`, `momentum_5` → `5-day momentum`, `other_or_uncertain` → `General or unclear`, etc.) and formatted dates (`12 Apr 2022`).

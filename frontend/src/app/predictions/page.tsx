@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { Check, X } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { Plot, buildLayout, useThemeColors } from "@/components/Plot";
 import { fetchApi, pct } from "@/lib/api";
@@ -147,7 +148,19 @@ export default function PredictionsPage() {
                   <td>{r.target === 1 ? "Up" : "Down"}</td>
                   <td className="num">{pct(r.probability_up_market_only)}</td>
                   <td className="num">{pct(r.probability_up_market_news)}</td>
-                  <td>{r.correct_market_news === 1 ? "Right ✓" : "Wrong ✕"}</td>
+                  <td>
+                    <span className="icon-inline">
+                      {r.correct_market_news === 1 ? (
+                        <>
+                          Right <Check size={14} strokeWidth={2} aria-hidden="true" />
+                        </>
+                      ) : (
+                        <>
+                          Wrong <X size={14} strokeWidth={2} aria-hidden="true" />
+                        </>
+                      )}
+                    </span>
+                  </td>
                 </tr>
               ))}
             </tbody>

@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { CandlestickChart } from "lucide-react";
 
 const LINKS = [
   { href: "/", label: "Replay" },
@@ -18,7 +19,10 @@ export function Navbar() {
   return (
     <div className="navbar-wrap">
       <nav className="navbar" aria-label="Dashboard pages">
-        <span className="brand">Stock Market Predictor</span>
+        <span className="brand">
+          <CandlestickChart size={18} strokeWidth={1.75} aria-hidden="true" />
+          Stock Market Predictor
+        </span>
         <div className="nav-links">
           {LINKS.map(({ href, label }) => (
             <Link

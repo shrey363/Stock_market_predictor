@@ -1,6 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { ChevronLeft, ChevronRight, Search } from "lucide-react";
 import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { fetchApi } from "@/lib/api";
 import { categoryLabel, formatDate, sentimentLabel } from "@/lib/labels";
@@ -72,17 +73,20 @@ export default function NewsPage() {
 
       <section className="panel">
         <div className="controls">
-          <input
-            type="search"
-            className="input"
-            placeholder="Search headlines…"
-            aria-label="Search headlines"
-            value={query}
-            onChange={(e) => {
-              setQuery(e.target.value);
-              setPage(1);
-            }}
-          />
+          <span className="icon-inline">
+            <Search size={15} strokeWidth={1.75} aria-hidden="true" />
+            <input
+              type="search"
+              className="input"
+              placeholder="Search headlines…"
+              aria-label="Search headlines"
+              value={query}
+              onChange={(e) => {
+                setQuery(e.target.value);
+                setPage(1);
+              }}
+            />
+          </span>
           <button
             type="button"
             className={`chip ${category === "all" ? "active" : ""}`}
@@ -159,10 +163,11 @@ export default function NewsPage() {
         <div className="controls" style={{ marginTop: 16, marginBottom: 0 }}>
           <button
             type="button"
-            className="btn"
+            className="btn icon-inline"
             disabled={safePage <= 1}
             onClick={() => setPage((p) => Math.max(1, p - 1))}
           >
+            <ChevronLeft size={14} strokeWidth={2} aria-hidden="true" />
             Previous
           </button>
           <span className="label">
@@ -170,11 +175,12 @@ export default function NewsPage() {
           </span>
           <button
             type="button"
-            className="btn"
+            className="btn icon-inline"
             disabled={safePage >= totalPages}
             onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
           >
             Next
+            <ChevronRight size={14} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
       </section>

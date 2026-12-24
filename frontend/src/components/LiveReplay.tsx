@@ -1,6 +1,18 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import {
+  Check,
+  ChevronLeft,
+  ChevronRight,
+  Newspaper,
+  Pause,
+  Play,
+  RotateCcw,
+  TrendingDown,
+  TrendingUp,
+  X,
+} from "lucide-react";
 import { Plot, buildLayout, useThemeColors } from "./Plot";
 import { fmtPx, money, pct } from "@/lib/api";
 import {
@@ -271,18 +283,22 @@ export function LiveReplay({
         <div className="playback-buttons">
           <button
             type="button"
-            className="btn primary"
+            className="btn primary icon-inline"
             aria-label={playing ? "Pause" : "Play"}
             onClick={() => {
               if (cursor >= timeline.length && !playing) setCursor(1);
               setPlaying((p) => !p);
             }}
           >
-            {playing ? "❚❚" : "▶"}
+            {playing ? (
+              <Pause size={15} strokeWidth={2} aria-hidden="true" />
+            ) : (
+              <Play size={15} strokeWidth={2} aria-hidden="true" />
+            )}
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn icon-inline"
             aria-label="Previous day"
             disabled={cursor <= 1}
             onClick={() => {
@@ -290,11 +306,11 @@ export function LiveReplay({
               setCursor((c) => Math.max(1, c - 1));
             }}
           >
-            ‹
+            <ChevronLeft size={16} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn icon-inline"
             aria-label="Next day"
             disabled={cursor >= timeline.length}
             onClick={() => {
@@ -302,11 +318,11 @@ export function LiveReplay({
               setCursor((c) => Math.min(timeline.length, c + 1));
             }}
           >
-            ›
+            <ChevronRight size={16} strokeWidth={2} aria-hidden="true" />
           </button>
           <button
             type="button"
-            className="btn"
+            className="btn icon-inline"
             aria-label="Reset"
             disabled={cursor <= 1 && !playing}
             onClick={() => {
@@ -314,7 +330,7 @@ export function LiveReplay({
               setCursor(1);
             }}
           >
-            ↺
+            <RotateCcw size={15} strokeWidth={2} aria-hidden="true" />
           </button>
         </div>
 
@@ -445,10 +461,15 @@ export function LiveReplay({
           <div className="divider-top">
             <h3>After the close</h3>
             <div
-              className={`key-fig ${
+              className={`key-fig icon-inline ${
                 current.next_session_return >= 0 ? "up-text" : "down-text"
               }`}
             >
+              {current.next_session_return >= 0 ? (
+                <TrendingUp size={24} strokeWidth={2} aria-hidden="true" />
+              ) : (
+                <TrendingDown size={24} strokeWidth={2} aria-hidden="true" />
+              )}
               {instrument}{" "}
               {(current.next_session_return >= 0 ? "+" : "−") +
                 pct(Math.abs(current.next_session_return))}
@@ -456,8 +477,16 @@ export function LiveReplay({
             <p className="label" style={{ marginTop: 4 }}>
               Change today from previous close
             </p>
-            <p style={{ marginTop: 8 }}>
-              {modelRight ? "Model was right ✓" : "Model was wrong ✕"}
+            <p className="icon-inline" style={{ marginTop: 8 }}>
+              {modelRight ? (
+                <>
+                  Model was right <Check size={16} strokeWidth={2} aria-hidden="true" />
+                </>
+              ) : (
+                <>
+                  Model was wrong <X size={16} strokeWidth={2} aria-hidden="true" />
+                </>
+              )}
             </p>
             <p className="label">
               {hitsSoFar} of {visible.length} correct
@@ -468,7 +497,10 @@ export function LiveReplay({
 
       <section className="panel">
         <div className="panel-head">
-          <h2>News around this day</h2>
+          <h2 className="icon-inline">
+            <Newspaper size={18} strokeWidth={1.75} aria-hidden="true" />
+            News around this day
+          </h2>
         </div>
         <div className="news-split">
           <div>
