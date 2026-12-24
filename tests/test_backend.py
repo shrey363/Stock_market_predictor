@@ -102,6 +102,23 @@ def test_dashboard_is_served_and_names_every_required_section(client):
     assert response.status_code == 200
     assert response.headers["Cache-Control"] == "no-store"
     assert b"Dashboard fixture" in response.data
+    for section in ("market", "news", "predictions", "models", "simulation", "methodology"):
+        page = client.get(f"/view/{section}")
+        assert page.status_code == 200
+        assert b"Dashboard fixture" in page.data
+    assert client.get("/view/unknown").status_code == 404
+
+
+def test_live_replay_endpoint_serves_joined_saved_artifacts(client):
+    response = client.get("/live-replay")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["instrument"] == "SPY"
+    assert payload["timeline"][0]["close"] == 11
+    assert payload["timeline"][0]["probability_up_market_news"] == 0.6
+    assert payload["simulation"][0]["portfolio_value"] == 1000.0
+    assert payload["news"][0]["headline"] == "Headline"
+    assert client.post("/live-replay").status_code == 405
 
 
 def test_real_dashboard_reads_api_routes_and_contains_responsible_use_copy():
