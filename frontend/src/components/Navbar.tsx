@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 const LINKS = [
-  { href: "/", label: "Live replay" },
+  { href: "/", label: "Replay" },
   { href: "/market", label: "Market" },
   { href: "/news", label: "News" },
   { href: "/predictions", label: "Predictions" },
@@ -16,18 +16,22 @@ const LINKS = [
 export function Navbar() {
   const pathname = usePathname();
   return (
-    <nav className="navbar" aria-label="Dashboard pages">
-      <span className="brand">Stock Market Predictor</span>
-      <div className="nav-links">
-        {LINKS.map(({ href, label }) => {
-          const active = pathname === href;
-          return (
-            <Link key={href} href={href} className={active ? "active" : ""}>
+    <div className="navbar-wrap">
+      <nav className="navbar" aria-label="Dashboard pages">
+        <span className="brand">Stock Market Predictor</span>
+        <div className="nav-links">
+          {LINKS.map(({ href, label }) => (
+            <Link
+              key={href}
+              href={href}
+              className={pathname === href ? "active" : ""}
+            >
               {label}
             </Link>
-          );
-        })}
-      </div>
-    </nav>
+          ))}
+        </div>
+        <span className="sim-tag">Simulated</span>
+      </nav>
+    </div>
   );
 }

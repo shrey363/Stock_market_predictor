@@ -154,6 +154,12 @@ Newest first. Every substantive action gets an entry: date, what changed, files 
 
 ### 2026-12-24
 
+- **Redesigned the Next.js dashboard around a cohesive visual system, human-readable labels, and the before-open / after-close Replay layout.**
+  - **Visual system (`globals.css`, `layout.tsx`, `Plot.tsx`):** Added light/dark palettes (`#EEF1F4`/`#FFFFFF`/`#16202A` and `#10151B`/`#19212A`/`#E8EDF2` with `#2450B2`/`#7EA6F0`, `#0F7B5F`/`#4CC39B`, `#B4382F`/`#F0847A`), `IBM Plex Sans` with `tabular-nums`, 8/16/24px spacing, 1px divider borders with 6px radius (no nested bordered panels), and live `prefers-color-scheme` chart updates.
+  - **Human-readable labels (`labels.ts`):** Mapped internal identifiers (`ppo_seed_0` → `Agent, run 1`, `buy_and_hold` → `Buy and hold`, `momentum_5` → `5-day momentum`, `other_or_uncertain` → `General or unclear`, etc.) and formatted dates (`12 Apr 2022`).
+  - **Replay (`LiveReplay.tsx`):** Sticky playback bar (`▶`/`❚❚`, `‹`, `›`, `↺`, date slider, `1×`/`2×`/`4×` speed), two-column layout with `SPY price` (20-candle sliding window) and `Portfolio value` on the left, unified `Before the open` (probability bar with 50% mark + agent action) / `After the close` (change today, ✓/✕, running count) panel on the right, and `News around this day` split into `Seen by the model` and `Published this day`.
+  - **Sub-pages & states (`PageState.tsx`, `market`, `news`, `predictions`, `models`, `simulation`, `methodology`):** Added skeleton loaders and actionable `Try again` error panels; stacked Market charts with `1M`/`6M`/`1Y`/`All` ranges and RSI `30`/`70` lines; open paginated News table with search, category chips with counts, and expandable keyword rows; Predictions `50%` line + hit/miss strip; Models finding + dot plot + classifier table; Simulation sorted table with `Cash` baseline and grey/blue curves; Methodology 70ch prose column with all caveats grouped under `Models` and `Trading agent`.
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
 - **Restored the `Reset` button to Live Replay controls (`frontend/src/components/LiveReplay.tsx`).**
   - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
 - **Added dedicated `Model Accuracy` and `Net Profit / Loss` stat cards to Live Replay (`LiveReplay.tsx`, `globals.css`).**

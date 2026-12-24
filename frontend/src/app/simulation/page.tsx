@@ -1,9 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { DataTable } from "@/components/DataTable";
-import { CHART_COLORS, Plot, buildLayout } from "@/components/Plot";
+import { useCallback, useEffect, useState } from "react";
+import { ErrorPanel, PageSkeleton } from "@/components/PageState";
+import { Plot, buildLayout, useThemeColors } from "@/components/Plot";
 import { fetchApi, money, pct } from "@/lib/api";
+import { strategyLabel } from "@/lib/labels";
 
 interface StrategySummary {
   strategy: string;
@@ -17,102 +18,143 @@ interface StrategySummary {
 interface SimulationPayload {
   agent: { per_seed: StrategySummary[] };
   benchmarks: Record<string, StrategySummary>;
-  rows: Array<Record<string, unknown>>;
+  rows: Array<{ strategy: string; session_date: string; portfolio_value: number }>;
 }
 
+const AGENT_SHADES = ["#2450B2", "#4E78CE", "#7EA6F0"];
+
 export default function SimulationPage() {
+  const palette = useThemeColors();
   const [data, setData] = useState<SimulationPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
+    setData(null);
     fetchApi<SimulationPayload>("/simulation?limit=10000")
       .then(setData)
       .catch((e) => setError(e.message));
   }, []);
 
-  if (error) {
-    return (
-      <div className="error">
-        <h2>Page unavailable</h2>
-        <p>{error}</p>
-      </div>
-    );
-  }
-  if (!data) return <p>Loading…</p>;
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const strategies = [...data.agent.per_seed, ...Object.values(data.benchmarks)];
-  const grouped: Record<string, Array<Record<string, unknown>>> = {};
+  if (error) return <ErrorPanel message={error} onRetry={load} />;
+  if (!data) return <PageSkeleton blocks={2} />;
+
+  const cashBaseline: StrategySummary = {
+    strategy: "cash",
+    final_value: 100000,
+    total_return: 0,
+    sharpe_ratio: null,
+    number_of_trades: 0,
+    max_drawdown: 0,
+  };
+
+  const strategies = [
+    cashBaseline,
+    ...data.agent.per_seed,
+    ...Object.values(data.benchmarks),
+  ].sort((a, b) => b.total_return - a.total_return);
+
+  const grouped: Record<string, Array<{ session_date: string; portfolio_value: number }>> = {};
   for (const row of data.rows) {
-    const key = String(row.strategy);
-    (grouped[key] ??= []).push(row);
+    (grouped[row.strategy] ??= []).push(row);
   }
-  const simTraces = Object.entries(grouped).map(([name, rows], i) => ({
-    x: rows.map((r) => r.session_date),
-    y: rows.map((r) => r.portfolio_value),
-    name,
-    type: "scatter",
-    mode: "lines",
-    line: { color: CHART_COLORS[i % CHART_COLORS.length], width: 2 },
-  }));
+
+  let agentIdx = 0;
+  const traces: Record<string, unknown>[] = Object.entries(grouped).map(([name, rows]) => {
+    const isAgent = name.startsWith("ppo_");
+    const color = isAgent ? AGENT_SHADES[agentIdx++ % AGENT_SHADES.length] : palette.secondary;
+    return {
+      x: rows.map((r) => r.session_date),
+      y: rows.map((r) => r.portfolio_value),
+      name: strategyLabel(name),
+      type: "scatter",
+      mode: "lines",
+      line: {
+        color,
+        width: isAgent ? 2.2 : 1.5,
+        dash: isAgent ? "solid" : name === "buy_and_hold" ? "dash" : "dot",
+      },
+    };
+  });
+
+  const firstDates = Object.values(grouped)[0]?.map((r) => r.session_date) || [];
+  if (firstDates.length > 0) {
+    traces.push({
+      x: firstDates,
+      y: firstDates.map(() => 100000),
+      name: "Cash",
+      type: "scatter",
+      mode: "lines",
+      line: { color: palette.divider, width: 1.4, dash: "dot" },
+    });
+  }
 
   return (
-    <section id="simulation">
-      <h2>Trading simulation</h2>
-      <p className="muted">
-        Same held-out sessions, starting capital, execution rules and transaction costs for every
-        strategy.
-      </p>
-      <div className="grid">
-        <article className="card wide">
-          <Plot
-            id="sim-plot"
-            data={simTraces}
-            layout={buildLayout("Held-out portfolio value", "USD")}
-          />
-          <DataTable
-            rows={data.rows}
-            columns={[
-              "strategy",
-              "session_date",
-              "action_name",
-              "executed",
-              "transaction_cost",
-              "cash",
-              "shares_after",
-              "portfolio_value",
-            ]}
-          />
-        </article>
-        <article className="card wide">
-          <h3>Final comparison</h3>
-          <div className="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Strategy</th>
-                  <th>Final value</th>
-                  <th>Return</th>
-                  <th>Sharpe</th>
-                  <th>Trades</th>
-                  <th>Max drawdown</th>
+    <div className="stack">
+      <header className="page-header">
+        <h2>Trading simulation</h2>
+        <p>
+          <strong>The agent does not reliably beat cash</strong> — only one of three training runs
+          ended above $100,000 on the 182 unseen test days.
+        </p>
+      </header>
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Final comparison</h2>
+          <span className="label">Sorted by total return</span>
+        </div>
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Strategy</th>
+                <th className="num">Final value</th>
+                <th className="num">Return</th>
+                <th className="num">Sharpe</th>
+                <th className="num">Trades</th>
+                <th className="num">Max drawdown</th>
+              </tr>
+            </thead>
+            <tbody>
+              {strategies.map((s) => (
+                <tr key={s.strategy}>
+                  <td>{strategyLabel(s.strategy)}</td>
+                  <td className="num">{money(s.final_value)}</td>
+                  <td className={`num ${s.total_return >= 0 ? "up-text" : "down-text"}`}>
+                    {(s.total_return > 0 ? "+" : "") + pct(s.total_return)}
+                  </td>
+                  <td className="num">
+                    {s.sharpe_ratio !== null ? s.sharpe_ratio.toFixed(2) : "—"}
+                  </td>
+                  <td className="num">{s.number_of_trades}</td>
+                  <td className="num">{pct(s.max_drawdown)}</td>
                 </tr>
-              </thead>
-              <tbody>
-                {strategies.map((s) => (
-                  <tr key={s.strategy}>
-                    <td>{s.strategy}</td>
-                    <td>{money(s.final_value)}</td>
-                    <td>{pct(s.total_return)}</td>
-                    <td>{s.sharpe_ratio ?? "n/a"}</td>
-                    <td>{s.number_of_trades}</td>
-                    <td>{pct(s.max_drawdown)}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </article>
-      </div>
-    </section>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2>Portfolio value over unseen sessions</h2>
+          <span className="label">Agent runs in blue; benchmarks in grey</span>
+        </div>
+        <Plot
+          id="sim-equity"
+          ariaLabel="Simulated portfolio value"
+          data={traces}
+          layout={buildLayout("USD", {
+            height: 360,
+            xaxis: { type: "category", nticks: 10 },
+          })}
+        />
+      </section>
+    </div>
   );
 }

@@ -1,8 +1,15 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { CHART_COLORS, Plot, buildLayout } from "./Plot";
+import { Plot, buildLayout, useThemeColors } from "./Plot";
 import { fmtPx, money, pct } from "@/lib/api";
+import {
+  agentActionText,
+  categoryLabel,
+  formatDate,
+  sentimentLabel,
+  strategyLabel,
+} from "@/lib/labels";
 
 export interface TimelineRow {
   session_date: string;
@@ -44,47 +51,11 @@ export interface NewsRow {
   sentiment_score: number;
 }
 
-function simpleDecision(row: SimRow | undefined): string {
-  if (!row) return "Hold";
-  if (row.action_name === "buy") {
-    return row.executed ? "Buy (Bought)" : "Buy (Already holding)";
-  }
-  if (row.action_name === "sell") {
-    return row.executed ? "Sell (Sold)" : "Sell (Nothing to sell)";
-  }
-  return "Hold";
-}
-
-const CATEGORY_LABELS: Record<string, string> = {
-  armed_conflict: "Armed conflict",
-  trade_restriction: "Trade restriction",
-  sanctions: "Sanctions",
-  diplomatic_development: "Diplomatic",
-  energy_or_supply_disruption: "Supply / energy",
-  other_or_uncertain: "General / uncertain",
-};
-
-function formatInterpretation(n: NewsRow): { text: string; tone: "up" | "down" | "neutral" } | null {
-  const parts: string[] = [];
-  let tone: "up" | "down" | "neutral" = "neutral";
-  if (n.sentiment_label) {
-    const s = n.sentiment_label.toLowerCase();
-    if (s === "positive") {
-      parts.push("Positive");
-      tone = "up";
-    } else if (s === "negative") {
-      parts.push("Negative");
-      tone = "down";
-    } else if (s === "neutral") {
-      parts.push("Neutral");
-    }
-  }
-  if (n.event_category) {
-    parts.push(CATEGORY_LABELS[n.event_category] || n.event_category);
-  }
-  if (parts.length === 0) return null;
-  return { text: parts.join(" · "), tone };
-}
+const SPEEDS = [
+  { label: "1×", ms: 400 },
+  { label: "2×", ms: 200 },
+  { label: "4×", ms: 90 },
+];
 
 export function LiveReplay({
   timeline,
@@ -97,6 +68,7 @@ export function LiveReplay({
   simRows: SimRow[];
   instrument: string;
 }) {
+  const palette = useThemeColors();
   const byDate = useMemo(
     () => Object.fromEntries(timeline.map((r) => [r.session_date, r])),
     [timeline]
@@ -115,7 +87,7 @@ export function LiveReplay({
 
   const [cursor, setCursor] = useState(() => Math.min(1, timeline.length));
   const [playing, setPlaying] = useState(false);
-  const [speedMs, setSpeedMs] = useState(250);
+  const [speedMs, setSpeedMs] = useState(400);
   const [revealFuture, setRevealFuture] = useState(false);
   const [activeStrat, setActiveStrat] = useState(() =>
     strategies.includes("ppo_seed_0") ? "ppo_seed_0" : strategies[0] || ""
@@ -139,11 +111,18 @@ export function LiveReplay({
   const visible = timeline.slice(0, cursor);
   const windowCandles = visible.slice(-20);
   const current = visible[visible.length - 1];
-  const hitsSoFar = visible.filter((r) => r.correct_market_news === 1).length;
-  const accuracySoFar = hitsSoFar / visible.length;
   const windowDates = new Set(windowCandles.map((r) => r.session_date));
 
+  const hitsSoFar = visible.filter((r) => r.correct_market_news === 1).length;
+  const probUp = current.probability_up_market_news;
+  const probPct = Math.round(probUp * 100);
+  const modelCall = current.prediction_market_news === 1 ? "Up" : "Down";
+  const modelRight = current.correct_market_news === 1;
+
   const stratWindow = (simByStrat[activeStrat] || []).filter((r) =>
+    windowDates.has(r.session_date)
+  );
+  const buyHoldWindow = (simByStrat["buy_and_hold"] || []).filter((r) =>
     windowDates.has(r.session_date)
   );
   const curStratRow = (simByStrat[activeStrat] || []).find(
@@ -160,8 +139,8 @@ export function LiveReplay({
     close: windowCandles.map((r) => r.close),
     name: instrument,
     type: "candlestick",
-    increasing: { line: { color: "#26a69a", width: 1 }, fillcolor: "#26a69a" },
-    decreasing: { line: { color: "#ef5350", width: 1 }, fillcolor: "#ef5350" },
+    increasing: { line: { color: palette.up, width: 1 }, fillcolor: palette.up },
+    decreasing: { line: { color: palette.down, width: 1 }, fillcolor: palette.down },
   };
 
   const execBuys = stratWindow
@@ -183,8 +162,13 @@ export function LiveReplay({
     mode: "markers+text",
     text: rows.map(() => name),
     textposition: "top center",
-    textfont: { size: 10, color },
-    marker: { symbol: "diamond", size: 10, color, line: { width: 1, color: "#ffffff" } },
+    textfont: { size: 11, color },
+    marker: {
+      symbol: "diamond",
+      size: 9,
+      color,
+      line: { width: 1, color: palette.ink },
+    },
   });
 
   const startIdx = Math.max(0, cursor - 20);
@@ -198,218 +182,305 @@ export function LiveReplay({
           {
             x: futureWindow.map((r) => r.session_date),
             y: futureWindow.map((r) => r.close),
-            name: "Future",
+            name: "Future path",
             type: "scatter",
             mode: "lines",
-            line: { color: CHART_COLORS[0], width: 1, dash: "dot" },
-            opacity: 0.4,
+            line: { color: palette.secondary, width: 1.5, dash: "dot" },
             hoverinfo: "skip",
           },
         ]
       : []),
     candleTrace,
-    tradeTrace(execBuys, "Buy", "#2a78d6"),
-    tradeTrace(execSells, "Sell", "#eb6834"),
+    tradeTrace(execBuys, "Buy", palette.accent),
+    tradeTrace(execSells, "Sell", palette.down),
   ];
 
-  const dayNews = newsRows.filter((n) => {
-    const pub = String(n.published_at || "").slice(0, 10);
-    const avail = String(n.available_from || "").slice(0, 10);
-    return avail === current.session_date || pub === current.session_date;
-  });
+  const portfolioData: Record<string, unknown>[] = [
+    {
+      x: stratWindow.map((r) => r.session_date),
+      y: stratWindow.map((r) => r.portfolio_value),
+      name: strategyLabel(activeStrat),
+      type: "scatter",
+      mode: "lines",
+      line: { color: palette.accent, width: 2.2 },
+    },
+    ...(activeStrat !== "buy_and_hold" && buyHoldWindow.length > 0
+      ? [
+          {
+            x: buyHoldWindow.map((r) => r.session_date),
+            y: buyHoldWindow.map((r) => r.portfolio_value),
+            name: "Buy and hold",
+            type: "scatter",
+            mode: "lines",
+            line: { color: palette.secondary, width: 1.5, dash: "dash" },
+          },
+        ]
+      : []),
+    {
+      x: windowCandles.map((r) => r.session_date),
+      y: windowCandles.map(() => 100000),
+      name: "Cash",
+      type: "scatter",
+      mode: "lines",
+      line: { color: palette.divider, width: 1.2, dash: "dot" },
+      hoverinfo: "skip",
+    },
+  ];
+
+  const cutoffMs = Date.parse(
+    current.decision_time_utc || `${current.session_date}T00:00:00Z`
+  );
+  const lookbackMs = cutoffMs - 7 * 86400000;
+  const seenByModel = newsRows
+    .filter((n) => {
+      const t = Date.parse(n.available_from || "");
+      return !Number.isNaN(t) && t > lookbackMs && t <= cutoffMs;
+    })
+    .slice(0, 6);
+  const publishedToday = newsRows
+    .filter((n) => String(n.published_at || "").slice(0, 10) === current.session_date)
+    .slice(0, 6);
+
+  const renderNewsList = (items: NewsRow[], emptyMsg: string) =>
+    items.length === 0 ? (
+      <p className="label">{emptyMsg}</p>
+    ) : (
+      <ul className="news-list">
+        {items.map((n) => {
+          const sent = n.sentiment_label ? sentimentLabel(n.sentiment_label) : null;
+          const cat = n.event_category ? categoryLabel(n.event_category) : null;
+          const tone =
+            sent === "Positive" ? "up" : sent === "Negative" ? "down" : "";
+          return (
+            <li key={n.article_id}>
+              <div>{n.headline}</div>
+              <div className="news-tags">
+                <span className="label">{formatDate(n.published_at)}</span>
+                {sent && <span className={`tag ${tone}`}>{sent}</span>}
+                {cat && <span className="tag">{cat}</span>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    );
 
   return (
-    <section id="live-replay">
-      <h2>LIVE REPLAY</h2>
-
-      <article className="card wide">
-        <div className="controls">
+    <div className="stack">
+      <div className="playback-bar" role="region" aria-label="Replay controls">
+        <div className="playback-buttons">
           <button
             type="button"
-            className="button primary"
+            className="btn primary"
+            aria-label={playing ? "Pause" : "Play"}
             onClick={() => {
               if (cursor >= timeline.length && !playing) setCursor(1);
               setPlaying((p) => !p);
             }}
           >
-            {playing ? "Pause" : "Play"}
+            {playing ? "❚❚" : "▶"}
           </button>
           <button
             type="button"
-            className="button"
+            className="btn"
+            aria-label="Previous day"
             disabled={cursor <= 1}
             onClick={() => {
               setPlaying(false);
               setCursor((c) => Math.max(1, c - 1));
             }}
           >
-            ◀ Step
+            ‹
           </button>
           <button
             type="button"
-            className="button"
+            className="btn"
+            aria-label="Next day"
             disabled={cursor >= timeline.length}
             onClick={() => {
               setPlaying(false);
               setCursor((c) => Math.min(timeline.length, c + 1));
             }}
           >
-            Step ▶
+            ›
           </button>
           <button
             type="button"
-            className="button"
+            className="btn"
+            aria-label="Reset"
             disabled={cursor <= 1 && !playing}
             onClick={() => {
               setPlaying(false);
               setCursor(1);
             }}
           >
-            Reset
+            ↺
           </button>
-
-          <label>
-            Speed ({speedMs}ms)
-            <input
-              type="range"
-              min={50}
-              max={1000}
-              step={50}
-              value={speedMs}
-              onChange={(e) => setSpeedMs(Number(e.target.value))}
-            />
-          </label>
-
-          <label>
-            Portfolio strategy
-            <select
-              value={activeStrat}
-              onChange={(e) => setActiveStrat(e.target.value)}
-            >
-              {strategies.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label style={{ display: "flex", alignItems: "center", gap: 6, paddingTop: 16 }}>
-            <input
-              type="checkbox"
-              checked={revealFuture}
-              onChange={(e) => setRevealFuture(e.target.checked)}
-            />
-            Reveal future path
-          </label>
-
-          <label className="scrubber">
-            Session {cursor} / {timeline.length} ({current.session_date})
-            <input
-              type="range"
-              min={1}
-              max={timeline.length}
-              value={cursor}
-              onChange={(e) => {
-                setPlaying(false);
-                setCursor(Number(e.target.value));
-              }}
-            />
-          </label>
         </div>
 
-        <Plot
-          id="replay-price-plot"
-          data={priceData}
-          layout={buildLayout(`${instrument} (${current.session_date})`, "USD", {
-            height: 440,
-            xaxis: {
-              type: "category",
-              range: [-0.5, 19.5],
-              nticks: 10,
-            },
-            legendY: -0.15,
-          })}
+        <span className="playback-date">{formatDate(current.session_date)}</span>
+
+        <input
+          className="playback-slider"
+          type="range"
+          aria-label="Session"
+          min={1}
+          max={timeline.length}
+          value={cursor}
+          onChange={(e) => {
+            setPlaying(false);
+            setCursor(Number(e.target.value));
+          }}
         />
 
-        <div className="grid" style={{ marginTop: 16 }}>
-          <article className="card stat">
-            <h3>Opening Price</h3>
-            <strong style={{ fontSize: "1.5rem" }}>{fmtPx(current.open)}</strong>
-          </article>
+        <span className="playback-count">
+          {cursor} of {timeline.length}
+        </span>
 
-          <article className="card stat">
-            <h3>Closing Price</h3>
-            <strong style={{ fontSize: "1.5rem" }}>{fmtPx(current.close)}</strong>
-            {current.next_session_return !== undefined && current.next_session_return !== null && (
-              <span className={`pill ${current.next_session_return >= 0 ? "up" : "down"}`}>
-                {(current.next_session_return >= 0 ? "+" : "") + pct(current.next_session_return)}
-              </span>
-            )}
-          </article>
-
-          <article className="card stat">
-            <h3>Model Call</h3>
-            <strong style={{ fontSize: "1.5rem" }}>
-              {current.prediction_market_news === 1 ? "Up" : "Down"}
-            </strong>
-            <span className={`pill ${current.correct_market_news === 1 ? "up" : "down"}`}>
-              {current.correct_market_news === 1 ? "Correct" : "Wrong"}
-            </span>
-          </article>
-
-          <article className="card stat">
-            <h3>Model Accuracy</h3>
-            <strong style={{ fontSize: "1.5rem" }}>{pct(accuracySoFar)}</strong>
-            <span className="muted">
-              {hitsSoFar} / {visible.length} correct
-            </span>
-          </article>
-
-          <article className="card stat">
-            <h3>Agent Decision</h3>
-            <strong style={{ fontSize: "1.5rem" }}>{simpleDecision(curStratRow)}</strong>
-            {curStratRow && (
-              <span className="muted">{curStratRow.shares_after} shares held</span>
-            )}
-          </article>
-
-          <article className="card stat">
-            <h3>Net Profit / Loss</h3>
-            <strong style={{ fontSize: "1.5rem" }}>
-              {netPnl === null ? "n/a" : (netPnl >= 0 ? "+" : "") + money(netPnl)}
-            </strong>
-            {netPnlPct !== null && (
-              <span className={`pill ${netPnl! >= 0 ? "up" : "down"}`}>
-                {(netPnlPct >= 0 ? "+" : "") + pct(netPnlPct)} · {money(curStratRow!.portfolio_value)}
-              </span>
-            )}
-          </article>
-
-          <article className="card wide">
-            <h3>News on {current.session_date}</h3>
-            {dayNews.length === 0 ? (
-              <p className="muted">No news for this day.</p>
-            ) : (
-              <ul>
-                {dayNews.slice(0, 8).map((n) => {
-                  const interp = formatInterpretation(n);
-                  return (
-                    <li key={n.article_id} style={{ marginBottom: 6 }}>
-                      <span>{n.headline}</span>
-                      {interp && (
-                        <span className={`pill ${interp.tone}`} style={{ marginLeft: 8 }}>
-                          Interpreted as: {interp.text}
-                        </span>
-                      )}
-                    </li>
-                  );
-                })}
-              </ul>
-            )}
-          </article>
+        <div className="speed-group" role="group" aria-label="Playback speed">
+          {SPEEDS.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              className={`chip ${speedMs === s.ms ? "active" : ""}`}
+              onClick={() => setSpeedMs(s.ms)}
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
-      </article>
-    </section>
+      </div>
+
+      <div className="replay-grid">
+        <div className="replay-charts">
+          <section className="panel">
+            <div className="panel-head">
+              <div className="panel-head-title">
+                <h2>{instrument} price</h2>
+                <span className="label">
+                  Open {fmtPx(current.open)} · Close {fmtPx(current.close)}
+                </span>
+              </div>
+              <label className="panel-tools">
+                <input
+                  type="checkbox"
+                  checked={revealFuture}
+                  onChange={(e) => setRevealFuture(e.target.checked)}
+                />
+                Reveal future path
+              </label>
+            </div>
+            <Plot
+              id="replay-price-plot"
+              ariaLabel={`${instrument} candlestick price`}
+              data={priceData}
+              layout={buildLayout("USD", {
+                height: 360,
+                xaxis: { type: "category", range: [-0.5, 19.5], nticks: 8 },
+                legendY: -0.18,
+              })}
+            />
+          </section>
+
+          <section className="panel">
+            <div className="panel-head">
+              <div className="panel-head-title">
+                <h2>Portfolio value</h2>
+                {netPnl !== null && netPnlPct !== null && (
+                  <span className={`label ${netPnl >= 0 ? "up-text" : "down-text"}`}>
+                    {(netPnl >= 0 ? "+" : "") + money(netPnl)} (
+                    {(netPnlPct >= 0 ? "+" : "") + pct(netPnlPct)})
+                  </span>
+                )}
+              </div>
+              <select
+                aria-label="Strategy"
+                value={activeStrat}
+                onChange={(e) => setActiveStrat(e.target.value)}
+              >
+                {strategies.map((s) => (
+                  <option key={s} value={s}>
+                    {strategyLabel(s)}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <Plot
+              id="replay-portfolio-plot"
+              ariaLabel="Portfolio value comparison"
+              data={portfolioData}
+              layout={buildLayout("USD", {
+                height: 240,
+                xaxis: { type: "category", range: [-0.5, 19.5], nticks: 8 },
+                legendY: -0.25,
+              })}
+            />
+          </section>
+        </div>
+
+        <aside className="panel replay-decision">
+          <div>
+            <h3>Before the open</h3>
+            <div className="key-fig">
+              Model: {modelCall}, {probPct}%
+            </div>
+            <div
+              className="prob-bar-track"
+              role="img"
+              aria-label={`Chance of up day ${probPct}%`}
+            >
+              <div className="prob-bar-fill" style={{ width: `${probPct}%` }} />
+              <div className="prob-bar-mid" title="50%" />
+            </div>
+            <p>
+              <span className="label">Agent: </span>
+              {agentActionText(
+                curStratRow?.action_name,
+                curStratRow?.executed,
+                curStratRow?.shares_after
+              )}
+            </p>
+          </div>
+
+          <div className="divider-top">
+            <h3>After the close</h3>
+            <div
+              className={`key-fig ${
+                current.next_session_return >= 0 ? "up-text" : "down-text"
+              }`}
+            >
+              {instrument}{" "}
+              {(current.next_session_return >= 0 ? "+" : "−") +
+                pct(Math.abs(current.next_session_return))}
+            </div>
+            <p className="label" style={{ marginTop: 4 }}>
+              Change today from previous close
+            </p>
+            <p style={{ marginTop: 8 }}>
+              {modelRight ? "Model was right ✓" : "Model was wrong ✕"}
+            </p>
+            <p className="label">
+              {hitsSoFar} of {visible.length} correct
+            </p>
+          </div>
+        </aside>
+      </div>
+
+      <section className="panel">
+        <div className="panel-head">
+          <h2>News around this day</h2>
+        </div>
+        <div className="news-split">
+          <div>
+            <h3>Seen by the model (before open)</h3>
+            {renderNewsList(seenByModel, "No articles in the 7-day pre-open window.")}
+          </div>
+          <div>
+            <h3>Published this day</h3>
+            {renderNewsList(publishedToday, "No articles published on this date.")}
+          </div>
+        </div>
+      </section>
+    </div>
   );
 }

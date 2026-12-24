@@ -1,74 +1,183 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { DataTable } from "@/components/DataTable";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { fetchApi } from "@/lib/api";
+import { categoryLabel, formatDate, sentimentLabel } from "@/lib/labels";
+
+interface NewsRow {
+  article_id: string;
+  published_at: string;
+  headline: string;
+  event_category: string;
+  sentiment_label: string;
+  sentiment_score: number;
+  matched_keywords: string;
+  source: string;
+}
 
 interface NewsPayload {
-  category_distribution: Record<string, unknown>;
-  rows: Array<Record<string, unknown>>;
+  category_distribution: Record<string, { count: number }>;
+  rows: NewsRow[];
 }
+
+const PAGE_SIZE = 25;
 
 export default function NewsPage() {
   const [data, setData] = useState<NewsPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [filter, setFilter] = useState("all");
+  const [category, setCategory] = useState("all");
+  const [query, setQuery] = useState("");
+  const [page, setPage] = useState(1);
+  const [expanded, setExpanded] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
+    setData(null);
     fetchApi<NewsPayload>("/news?limit=10000")
       .then(setData)
       .catch((e) => setError(e.message));
   }, []);
 
-  if (error) {
-    return (
-      <div className="error">
-        <h2>Page unavailable</h2>
-        <p>{error}</p>
-      </div>
-    );
-  }
-  if (!data) return <p>Loading…</p>;
+  useEffect(() => {
+    load();
+  }, [load]);
 
-  const shown =
-    filter === "all"
-      ? data.rows
-      : data.rows.filter((r) => r.event_category === filter);
+  const filtered = useMemo(() => {
+    if (!data) return [];
+    const q = query.trim().toLowerCase();
+    return data.rows.filter((r) => {
+      if (category !== "all" && r.event_category !== category) return false;
+      if (q && !r.headline.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [data, category, query]);
+
+  if (error) return <ErrorPanel message={error} onRetry={load} />;
+  if (!data) return <PageSkeleton blocks={2} />;
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const slice = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
-    <section id="news">
-      <h2>News explorer</h2>
-      <p className="muted">
-        Machine-generated rule labels. Rare categories are weakly classified; inspect matched
-        terms rather than treating labels as ground truth.
-      </p>
-      <div className="controls">
-        <label>
-          Event category
-          <select value={filter} onChange={(e) => setFilter(e.target.value)}>
-            <option value="all">All</option>
-            {Object.keys(data.category_distribution).map((cat) => (
-              <option key={cat} value={cat}>
-                {cat}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
-      <article className="card wide">
-        <DataTable
-          rows={shown.slice(0, 500)}
-          columns={[
-            "published_at",
-            "headline",
-            "event_category",
-            "sentiment_label",
-            "sentiment_score",
-            "matched_keywords",
-            "source",
-          ]}
-        />
-      </article>
-    </section>
+    <div className="stack">
+      <header className="page-header">
+        <h2>News archive</h2>
+        <p>
+          How did the rule classifier label the 5,930 political headlines? Click any row to
+          inspect matched keywords.
+        </p>
+      </header>
+
+      <section className="panel">
+        <div className="controls">
+          <input
+            type="search"
+            className="input"
+            placeholder="Search headlines…"
+            aria-label="Search headlines"
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setPage(1);
+            }}
+          />
+          <button
+            type="button"
+            className={`chip ${category === "all" ? "active" : ""}`}
+            onClick={() => {
+              setCategory("all");
+              setPage(1);
+            }}
+          >
+            All ({data.rows.length.toLocaleString()})
+          </button>
+          {Object.entries(data.category_distribution).map(([cat, info]) => (
+            <button
+              key={cat}
+              type="button"
+              className={`chip ${category === cat ? "active" : ""}`}
+              onClick={() => {
+                setCategory(cat);
+                setPage(1);
+              }}
+            >
+              {categoryLabel(cat)} ({info.count.toLocaleString()})
+            </button>
+          ))}
+        </div>
+
+        <div className="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Headline</th>
+                <th>Category</th>
+                <th>Sentiment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {slice.map((row) => {
+                const isOpen = expanded === row.article_id;
+                const sent = sentimentLabel(row.sentiment_label);
+                const tone =
+                  sent === "Positive" ? "up" : sent === "Negative" ? "down" : "";
+                return (
+                  <Fragment key={row.article_id}>
+                    <tr
+                      onClick={() => setExpanded(isOpen ? null : row.article_id)}
+                      style={{ cursor: "pointer" }}
+                    >
+                      <td style={{ whiteSpace: "nowrap" }}>
+                        {formatDate(row.published_at)}
+                      </td>
+                      <td>{row.headline}</td>
+                      <td>
+                        <span className="tag">{categoryLabel(row.event_category)}</span>
+                      </td>
+                      <td>
+                        <span className={`tag ${tone}`}>{sent}</span>
+                      </td>
+                    </tr>
+                    {isOpen && (
+                      <tr>
+                        <td colSpan={4} className="label">
+                          Matched keywords: {row.matched_keywords || "None"} · Source:{" "}
+                          {row.source}
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+
+        <div className="controls" style={{ marginTop: 16, marginBottom: 0 }}>
+          <button
+            type="button"
+            className="btn"
+            disabled={safePage <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            Previous
+          </button>
+          <span className="label">
+            Page {safePage} of {totalPages} ({filtered.length.toLocaleString()} articles)
+          </span>
+          <button
+            type="button"
+            className="btn"
+            disabled={safePage >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+          >
+            Next
+          </button>
+        </div>
+      </section>
+    </div>
   );
 }

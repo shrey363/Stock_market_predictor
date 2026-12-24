@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { LiveReplay, NewsRow, SimRow, TimelineRow } from "@/components/LiveReplay";
+import { ErrorPanel, PageSkeleton } from "@/components/PageState";
 import { fetchApi } from "@/lib/api";
 
 interface LiveReplayPayload {
@@ -11,25 +12,24 @@ interface LiveReplayPayload {
   news: NewsRow[];
 }
 
-export default function HomePage() {
+export default function ReplayPage() {
   const [data, setData] = useState<LiveReplayPayload | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
+  const load = useCallback(() => {
+    setError(null);
+    setData(null);
     fetchApi<LiveReplayPayload>("/live-replay")
       .then(setData)
       .catch((e) => setError(e.message));
   }, []);
 
-  if (error) {
-    return (
-      <div className="error">
-        <h2>Page unavailable</h2>
-        <p>{error}</p>
-      </div>
-    );
-  }
-  if (!data) return <p>Loading…</p>;
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  if (error) return <ErrorPanel message={error} onRetry={load} />;
+  if (!data) return <PageSkeleton blocks={3} />;
 
   return (
     <LiveReplay

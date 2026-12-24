@@ -123,5 +123,5 @@ def test_nextjs_frontend_has_dedicated_pages_and_responsible_use_copy():
     for route in ("/live-replay", "/market", "/news", "/predictions", "/models", "/simulation", "/methodology"):
         assert route in sources
     assert "not a trading signal" in sources
-    assert "Accessible table view" in sources
+    assert "<table>" in sources
     assert "plotly.js-dist-min" in sources
