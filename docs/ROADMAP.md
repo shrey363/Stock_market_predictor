@@ -8,7 +8,7 @@ Living progress tracker for the **Geopolitical Event-Aware Stock Market Predicti
 - Setup and overview: [README.md](../README.md).
 - Target design: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Overall status:** Phases 1–6 are implemented and verified; Phase 7's read-only Flask API and React + Plotly dashboard are implemented. The **6 Phase 7 contract tests pass**; the last complete project-venv run before Phase 7 was **250/250 passing**, while the post-Phase-7 full-suite rerun is still required before final completion (a global-Anaconda run is invalid because it lacks Gymnasium). Pipeline: `SPY` daily bars (1,259 sessions) → 1,209 feature rows → chronological 846/181/182 split → supervised comparisons, deterministic simulation, and PPO. Honest results: the news classifier is weak on rare classes; market+news balanced accuracy **0.514** vs. market-only **0.506** is indistinguishable from noise; Phase 5 momentum loses **33.13%**; Phase 6 PPO averages **−4.94%** on the held-out period (seed range **+0.84% to −8.14%**) and is not reliably better than cash. **Next action:** run the complete suite in `.venv`, launch/inspect the dashboard, refresh Graphify, then mark Phase 7 and the project complete. A **proposed Phase 8** design ([PROPOSAL.md](PROPOSAL.md), 2026-12-02) reframes the work from next-day direction prediction to event-level news-impact measurement; it is proposal only — no code or tests exist yet.
+**Overall status:** Phases 1–6 are implemented and verified; Phase 7's read-only Flask API and React + Plotly dashboard (including the interactive live replay over the 182 unseen test sessions) are implemented. In `.venv`, the full suite runs **255 passed, 1 skipped** (`node` optional for inline JS check) out of 256 collected tests. Pipeline: `SPY` daily bars (1,259 sessions) → 1,209 feature rows → chronological 846/181/182 split → supervised comparisons, deterministic simulation, and PPO. Honest results: the news classifier is weak on rare classes; market+news balanced accuracy **0.514** vs. market-only **0.506** is indistinguishable from noise; Phase 5 momentum loses **33.13%**; Phase 6 PPO averages **−4.94%** on the held-out period (seed range **+0.84% to −8.14%**) and is not reliably better than cash. **Next action:** launch/inspect the dashboard in a browser for the presentation and refresh Graphify if needed. A **proposed Phase 8** design ([PROPOSAL.md](PROPOSAL.md), 2026-12-02) reframes the work from next-day direction prediction to event-level news-impact measurement; it is proposal only — no code or tests exist yet.
 
 ---
 
@@ -151,6 +151,18 @@ Mirrors §19 of the specification — the project is complete when:
 ## Change Log
 
 Newest first. Every substantive action gets an entry: date, what changed, files touched, and verification.
+
+### 2026-12-24
+
+- **Upgraded the Live Replay and Market Overview to a stock-market terminal layout (candlesticks, moving averages, volume subplot, and trade markers).**
+  - **What changed:** `src/stock_project/backend/app.py` (`/market`) now computes `sma_10` and `sma_50` rolling averages in Python via `pandas` alongside the saved OHLCV bars; `frontend/index.html` renders OHLC candlesticks (`#26a69a`/`#ef5350`), `SMA 10` & `SMA 50` overlays, a synchronized color-coded Volume bar subplot, crosshair spike lines, category x-axis (skipping non-trading weekends/holidays), a live OHLCV ticker header, and executed `BUY`/`SELL` trade fill markers on the Live Replay chart.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **255 passed, 1 skipped** (`node` optional); `/market?limit=55` smoke check confirmed `200` with `sma_10` and `sma_50`.
+- **Added an interactive Live Replay visualizer for unseen test data (`frontend/index.html`) for presentation/demo use.**
+  - **What it does:** Adds a `Live replay (unseen test data)` section at the top of the dashboard that steps through the 182 held-out unseen test sessions (`2022-04-12` to `2022-12-30`) in real time using Play/Pause, Step Back/Forward, Reset, Speed (`0.6s`, `0.25s`, `0.08s`), a session scrubber slider, a `Reveal future path` toggle (off by default so predictions are shown before future prices unfold), and a portfolio strategy selector.
+  - **Visualizations & inspector:** Displays live KPI cards (SPY close & actual return, Market+News pre-open call & hit/miss badge, running accuracy/balanced accuracy up to the cursor, selected portfolio value & action), three synchronized Plotly charts (Unseen SPY price with hit/miss UP/DOWN markers, Pre-open `P(up)` confidence stream, and Simulated portfolio equity replay), and a table of pre-cutoff geopolitical headlines visible on the current session date.
+  - **Invariants preserved:** Strictly read-only over saved Phase 1–6 artifacts; no training or live market fetching occurs in any request.
+  - **Files touched:** `frontend/index.html`, `tests/test_backend.py` (added `"Live replay (unseen test data)"` to the required section check), `docs/ROADMAP.md`.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **255 passed, 1 skipped** (`test_inline_dashboard_javascript_parses_when_node_is_available` skipped because `node` is not installed on PATH).
 
 ### 2026-12-02
 

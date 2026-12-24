@@ -108,7 +108,7 @@ def test_real_dashboard_reads_api_routes_and_contains_responsible_use_copy():
     page = (Path(__file__).parents[1] / "frontend" / "index.html").read_text(encoding="utf-8")
     for route in ("/market", "/news", "/predictions", "/models", "/simulation", "/methodology"):
         assert route in page
-    for section in ("Market overview", "News explorer", "Prediction view", "Model comparison", "Trading simulation", "Methodology & limitations"):
+    for section in ("Live replay (unseen test data)", "Market overview", "News explorer", "Prediction view", "Model comparison", "Trading simulation", "Methodology & limitations"):
         assert section in page
     assert "not a trading signal" in page
     assert "Accessible table view" in page

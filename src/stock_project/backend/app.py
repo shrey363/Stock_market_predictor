@@ -94,6 +94,9 @@ def create_app(config: Config | None = None, *, root: Path | str | None = None) 
         prices = _read_csv(_inside_root(base, phase1["datasets"]["market"]["processed_file"]))
         features = _read_csv(_inside_root(base, phase4["inputs"]["features_table"]))
         prices["session_date"] = pd.to_datetime(prices["timestamp"], utc=True).dt.strftime("%Y-%m-%d")
+        prices = prices.sort_values("session_date")
+        prices["sma_10"] = prices["close"].rolling(10).mean()
+        prices["sma_50"] = prices["close"].rolling(50).mean()
         indicator_columns = phase4["features"]["market_columns"]
         merged = prices.merge(
             features[["session_date", *indicator_columns]], on="session_date", how="left", validate="one_to_one"
