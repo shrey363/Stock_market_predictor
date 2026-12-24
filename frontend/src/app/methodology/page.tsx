@@ -61,6 +61,7 @@ export default function MethodologyPage() {
         </article>
         <article className="card wide">
           <strong>{data.disclaimer}</strong>
+          <p className="muted">Simulated research only — not a trading signal or financial advice.</p>
         </article>
       </div>
     </section>

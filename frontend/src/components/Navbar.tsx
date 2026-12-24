@@ -17,14 +17,17 @@ export function Navbar() {
   const pathname = usePathname();
   return (
     <nav className="navbar" aria-label="Dashboard pages">
-      {LINKS.map(({ href, label }) => {
-        const active = pathname === href;
-        return (
-          <Link key={href} href={href} className={active ? "active" : ""}>
-            {label}
-          </Link>
-        );
-      })}
+      <span className="brand">Stock Market Predictor</span>
+      <div className="nav-links">
+        {LINKS.map(({ href, label }) => {
+          const active = pathname === href;
+          return (
+            <Link key={href} href={href} className={active ? "active" : ""}>
+              {label}
+            </Link>
+          );
+        })}
+      </div>
     </nav>
   );
 }

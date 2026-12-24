@@ -154,6 +154,22 @@ Newest first. Every substantive action gets an entry: date, what changed, files 
 
 ### 2026-12-24
 
+- **Restored the `Reset` button to Live Replay controls (`frontend/src/components/LiveReplay.tsx`).**
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added dedicated `Model Accuracy` and `Net Profit / Loss` stat cards to Live Replay (`LiveReplay.tsx`, `globals.css`).**
+  - **What changed:** Promoted `Model Accuracy` (`X%`, `hits / total correct`) and `Net Profit / Loss` (`+/-$...`, `+/-% · Portfolio value`) into dedicated 3-column stat cards (`span 4`) alongside `Opening Price`, `Closing Price`, `Model Call`, and `Agent Decision`.
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added live running accuracy (`Accuracy: X% (hits/total)`) to the Model Call card in Live Replay (`frontend/src/components/LiveReplay.tsx`).**
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added remaining atomic session details and plain-English news interpretations to Live Replay (`frontend/src/components/LiveReplay.tsx`).**
+  - **What changed:** Added `Closing Price` (with daily return badge), `Model Call` (`Up`/`Down` with `Correct`/`Wrong` badge), `Portfolio` value & share count under `Agent Decision`, and per-headline `Interpreted as: <Sentiment> · <Category>` badges (rendered only when `sentiment_label` or `event_category` is available).
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Simplified the navbar and Live Replay page to a minimal 20-candle sliding window (`Navbar.tsx`, `LiveReplay.tsx`, `page.tsx`, `globals.css`).**
+  - **What changed:** Made the navbar a single solid line with `Stock Market Predictor` on the left and uncolored plain text links on the right; stripped extra text from `/` so only `LIVE REPLAY`, Play/Pause/Step controls, a Speed slider, Portfolio strategy selector, Reveal future path toggle, Session slider, a 20-candle max sliding candlestick chart (`range: [-0.5, 19.5]` so it never warps at the start), and three simple cards (`Opening Price`, `Agent Decision`, and `News`) remain.
+  - **Verified:** `pnpm --dir frontend build` succeeded; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Removed all solid and rounded borders from the Next.js frontend (`frontend/src/app/globals.css`).**
+  - **What changed:** Removed `border`, `border-bottom`, `border-left`, `border-color`, and rounded `border-radius` rules across `.navbar`, `.button`, `.pill`, `.status`, `.card`, `.controls`, `th/td`, and `.error` for a flat, borderless layout.
+  - **Verified:** `pnpm --dir frontend build` succeeded; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
 - **Migrated the frontend to a dedicated Next.js App Router application (`frontend/`) and separated the Flask backend (`src/stock_project/backend/app.py`) into a pure read-only JSON API.**
   - **What changed:** Removed `frontend/index.html`; scaffolded Next.js 15 + React 19 + TypeScript + `plotly.js-dist-min` in `frontend/` with dedicated routes (`/`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, `/methodology`), a minimal `<Navbar />` (no headings/paragraphs), and `next.config.mjs` rewrites (`/api/*` → `http://127.0.0.1:5000/*`). Updated `app.py` so `GET /` returns an API index JSON alongside `/live-replay`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, and `/methodology`. Updated `.gitignore` for `frontend/node_modules/`, `.next/`, `out/`, and `next-env.d.ts`.
   - **Verified:** `pnpm --dir frontend build` succeeded (all 7 routes compiled/prerendered); `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.

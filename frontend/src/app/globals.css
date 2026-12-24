@@ -65,16 +65,29 @@ h3 {
 
 .navbar {
   display: flex;
-  gap: 8px;
-  overflow: auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
   padding: 12px 24px;
   position: sticky;
   top: 0;
-  background: color-mix(in srgb, var(--page) 92%, transparent);
-  backdrop-filter: blur(10px);
+  background: var(--surface);
   z-index: 10;
   max-width: 1280px;
   margin: 0 auto;
+  flex-wrap: nowrap;
+}
+
+.brand {
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.nav-links {
+  display: flex;
+  gap: 14px;
+  overflow: auto;
+  flex-wrap: nowrap;
 }
 
 .navbar a,
@@ -83,10 +96,15 @@ h3 {
   text-decoration: none;
   border: none;
   border-radius: 0;
-  padding: 7px 14px;
+  padding: 6px 10px;
   white-space: nowrap;
-  background: var(--surface);
+  background: transparent;
   font-size: 0.9rem;
+}
+
+.button {
+  background: var(--surface);
+  padding: 7px 14px;
 }
 
 button {
@@ -95,8 +113,12 @@ button {
   cursor: pointer;
 }
 
-.button.primary,
 .navbar a.active {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.button.primary {
   background: var(--blue);
   color: #fff;
 }
@@ -158,7 +180,7 @@ button {
 }
 
 .stat {
-  grid-column: span 3;
+  grid-column: span 4;
 }
 
 .stat strong {
