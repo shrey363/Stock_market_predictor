@@ -16,7 +16,7 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-from flask import Flask, jsonify, request, send_from_directory
+from flask import Flask, jsonify, request
 
 from ..common.config import Config, load_config
 from ..common.paths import project_root, results_dir
@@ -63,10 +63,9 @@ def _report(root: Path, filename: str) -> dict[str, Any]:
 
 
 def create_app(config: Config | None = None, *, root: Path | str | None = None) -> Flask:
-    """Create the read-only dashboard application, optionally rooted at a test directory."""
+    """Create the read-only JSON API application, optionally rooted at a test directory."""
     base = project_root(root).resolve()
     config = config or load_config()
-    frontend = base / "frontend"
     app = Flask(__name__, static_folder=None)
 
     @app.errorhandler(FileNotFoundError)
@@ -84,8 +83,48 @@ def create_app(config: Config | None = None, *, root: Path | str | None = None) 
         return response
 
     @app.get("/")
-    def dashboard():
-        return send_from_directory(frontend, "index.html")
+    def index():
+        return jsonify(
+            {
+                "service": "stock-predictor-api",
+                "read_only": True,
+                "endpoints": ["/live-replay", "/market", "/news", "/predictions", "/models", "/simulation", "/methodology"],
+            }
+        )
+
+    @app.get("/live-replay")
+    def live_replay():
+        phase1 = _report(base, "phase1_data_report.json")
+        phase2 = _report(base, "phase2_classification_report.json")
+        phase4 = _report(base, "phase4_news_comparison_report.json")
+        phase6 = _report(base, "phase6_rl_report.json")
+        prices = _read_csv(_inside_root(base, phase1["datasets"]["market"]["processed_file"]))
+        prices["session_date"] = pd.to_datetime(prices["timestamp"], utc=True).dt.strftime("%Y-%m-%d")
+        prices = prices.sort_values("session_date")
+        prices["sma_10"] = prices["close"].rolling(10).mean()
+        prices["sma_50"] = prices["close"].rolling(50).mean()
+        preds = _read_csv(results_dir(base) / "phase4_test_predictions.csv")
+        timeline = preds.merge(
+            prices[["session_date", "open", "high", "low", "close", "volume", "sma_10", "sma_50"]],
+            on="session_date",
+            how="left",
+            validate="one_to_one",
+        )
+        sim_frame = _read_csv(results_dir(base) / "phase6_test_portfolio_values.csv")
+        news_frame = _read_csv(_inside_root(base, phase2["traceability"]["output_file"]))
+        news_cols = ["article_id", "published_at", "available_from", "headline", "event_category", "sentiment_label", "sentiment_score"]
+        news_frame = news_frame.sort_values(["published_at", "article_id"], ascending=[False, True])[news_cols]
+        return jsonify(
+            {
+                "instrument": config.market.symbol,
+                "period": phase4["splits"]["periods"]["test"],
+                "comparison": phase4["comparison"],
+                "mean_ppo_return": phase6["test"]["agent"]["aggregate"]["mean_total_return"],
+                "timeline": _records(timeline),
+                "simulation": _records(sim_frame),
+                "news": _records(news_frame.head(1500)),
+            }
+        )
 
     @app.get("/market")
     def market():
@@ -94,6 +133,9 @@ def create_app(config: Config | None = None, *, root: Path | str | None = None) 
         prices = _read_csv(_inside_root(base, phase1["datasets"]["market"]["processed_file"]))
         features = _read_csv(_inside_root(base, phase4["inputs"]["features_table"]))
         prices["session_date"] = pd.to_datetime(prices["timestamp"], utc=True).dt.strftime("%Y-%m-%d")
+        prices = prices.sort_values("session_date")
+        prices["sma_10"] = prices["close"].rolling(10).mean()
+        prices["sma_50"] = prices["close"].rolling(50).mean()
         indicator_columns = phase4["features"]["market_columns"]
         merged = prices.merge(
             features[["session_date", *indicator_columns]], on="session_date", how="left", validate="one_to_one"

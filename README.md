@@ -70,7 +70,9 @@ geopolitical-stock-predictor/
 │   ├── trading/                # simulator.py, gym_env.py, train_rl.py (Phases 5–6)
 │   └── backend/                # read-only Flask API + dashboard server (Phase 7)
 ├── frontend/
-│   └── index.html               # React + Plotly dashboard, served by Flask
+│   ├── package.json             # Next.js 15 + React 19 + Plotly.js dependencies
+│   ├── next.config.mjs          # Rewrites /api/* -> http://127.0.0.1:5000/*
+│   └── src/                     # App Router pages (/, /market, /news, /predictions, /models, /simulation, /methodology)
 ├── tests/
 │   ├── conftest.py             # Offline fixtures (synthetic, hand-checkable)
 │   ├── fixtures/               # Tiny CSV/JSONL fixtures used by the tests
@@ -85,6 +87,7 @@ geopolitical-stock-predictor/
 └── docs/
     ├── ARCHITECTURE.md         # System design: data flow, layers, invariants, contracts
     ├── FINAL_REPORT.md         # Results, failures, caveats, and reproduction summary
+    ├── PROPOSAL.md             # Proposed Phase 8: news-impact measurement (not implemented)
     ├── ROADMAP.md              # Live progress log — updated with every change
     ├── dataset_notes.md        # Dataset provenance, licences, coverage, gaps
     ├── annotation_guidelines.md # Event taxonomy, tie-breaks, labelling workflow (Phase 2)
@@ -106,6 +109,7 @@ Full detail, checklists, and the running change log live in **[docs/ROADMAP.md](
 | 5 | Trading simulator | Tested historical simulator | **Done** — deterministic long-only engine; buy-and-hold +42.53%, momentum-5 −33.13% after 323 trades and 31,227.96 costs |
 | 6 | Reinforcement learning | RL evaluation report with metrics and limitations | **Done** — all 15 checks pass; mean PPO return −4.94%, large seed spread |
 | 7 | Dashboard and final integration | Working demo and final report | **In verification** — API/dashboard implemented; focused 5-test contract passes |
+| 8 | *Proposed:* news-impact measurement | Event-level impact study with a fixed target/evaluation harness | **Proposal only** — [docs/PROPOSAL.md](docs/PROPOSAL.md); no code yet |
 
 ## Getting started
 
@@ -229,12 +233,18 @@ Writes `phase6_rl_report.json` and `phase6_test_portfolio_values.csv`. Candidate
 
 ### Running Phase 7
 
+Start the read-only Flask JSON API (Terminal 1) and the Next.js frontend (Terminal 2):
+
 ```bash
+# Terminal 1 — Flask JSON API (http://127.0.0.1:5000)
 python -m stock_project.backend.app --config configs/config.example.yaml
-# open http://127.0.0.1:5000
+
+# Terminal 2 — Next.js frontend (http://127.0.0.1:3000)
+pnpm --dir frontend install
+pnpm --dir frontend dev
 ```
 
-The Flask application exposes `/market`, `/news`, `/predictions`, `/models`, `/simulation`, and `/methodology`, and serves the React + Plotly dashboard at `/`. It is loopback-only and read-only: every displayed number comes from a saved CSV/JSON artifact, and no request trains a model or runs a simulation. React and Plotly are pinned CDN assets, so charts require browser internet access; API reads and tests are offline.
+The Flask application exposes `/live-replay`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, and `/methodology`. It is loopback-only and read-only: every displayed number comes from a saved CSV/JSON artifact, and no request trains a model or runs a simulation. Next.js proxies `/api/*` to the Flask backend via `frontend/next.config.mjs`.
 
 ## Testing
 
@@ -290,4 +300,5 @@ Treat every number this project produces as a model output for study — never a
 - [docs/ROADMAP.md](docs/ROADMAP.md) — step-by-step progress and change log.
 - [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) — implemented architecture: data flow, layers, design invariants, API surface.
 - [docs/FINAL_REPORT.md](docs/FINAL_REPORT.md) — final results, failed experiments, limitations, and reproduction summary.
+- [docs/PROPOSAL.md](docs/PROPOSAL.md) — proposed Phase 8: event-level news-impact design, target/evaluation fixes, data and model ladder (not implemented).
 - [AGENTS.md](AGENTS.md) — operating rules for coding agents: doc-update duties, testing and data conventions, guardrails.

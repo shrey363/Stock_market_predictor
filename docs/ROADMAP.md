@@ -8,7 +8,7 @@ Living progress tracker for the **Geopolitical Event-Aware Stock Market Predicti
 - Setup and overview: [README.md](../README.md).
 - Target design: [ARCHITECTURE.md](ARCHITECTURE.md).
 
-**Overall status:** Phases 1–6 are implemented and verified; Phase 7's read-only Flask API and React + Plotly dashboard are implemented. The **6 Phase 7 contract tests pass**; the last complete project-venv run before Phase 7 was **250/250 passing**, while the post-Phase-7 full-suite rerun is still required before final completion (a global-Anaconda run is invalid because it lacks Gymnasium). Pipeline: `SPY` daily bars (1,259 sessions) → 1,209 feature rows → chronological 846/181/182 split → supervised comparisons, deterministic simulation, and PPO. Honest results: the news classifier is weak on rare classes; market+news balanced accuracy **0.514** vs. market-only **0.506** is indistinguishable from noise; Phase 5 momentum loses **33.13%**; Phase 6 PPO averages **−4.94%** on the held-out period (seed range **+0.84% to −8.14%**) and is not reliably better than cash. **Next action:** run the complete suite in `.venv`, launch/inspect the dashboard, refresh Graphify, then mark Phase 7 and the project complete.
+**Overall status:** Phases 1–6 are implemented and verified; Phase 7 is implemented with a separated read-only Flask JSON API (`src/stock_project/backend/app.py`) and a dedicated Next.js App Router frontend (`frontend/`). In `.venv`, the full suite runs **256/256 passing** (`pytest`), and `pnpm --dir frontend build` compiles all 7 routes cleanly. Pipeline: `SPY` daily bars (1,259 sessions) → 1,209 feature rows → chronological 846/181/182 split → supervised comparisons, deterministic simulation, and PPO. Honest results: the news classifier is weak on rare classes; market+news balanced accuracy **0.514** vs. market-only **0.506** is indistinguishable from noise; Phase 5 momentum loses **33.13%**; Phase 6 PPO averages **−4.94%** on the held-out period (seed range **+0.84% to −8.14%**) and is not reliably better than cash. A **proposed Phase 8** design ([PROPOSAL.md](PROPOSAL.md), 2026-12-02) reframes the work from next-day direction prediction to event-level news-impact measurement; it is proposal only — no code or tests exist yet.
 
 ---
 
@@ -118,6 +118,18 @@ buy-and-hold **+42.53%** (1 trade, 99.64 costs, 34.03% max drawdown); momentum-5
 - [x] Document setup, reproduction commands, and limitations in the README. — Phase 6/7 commands, local-only/read-only behavior, CDN requirement, testing state and limitations are explicit.
 - [x] Compile the final report including failed experiments and honest caveats. — `docs/FINAL_REPORT.md` records weak classification, inconclusive news features, failed momentum, seed-sensitive PPO, scope limits and reproduction.
 
+## Phase 8 — Proposed: news-impact measurement (NOT IMPLEMENTED)
+
+**Status:** proposal only (2026-12-02). No code, tests, or artifacts exist. Full design: [PROPOSAL.md](PROPOSAL.md). This phase does **not** edit `PROJECT_DESCRIPTION.md`; adopting it would require a separate team decision on the research question.
+
+**Rationale:** the model is not the bottleneck. The binding constraints are target definition, evaluation power, and news signal. This phase fixes the target and evaluation **first**, then data, then features, then models — one variable at a time.
+
+- [ ] **A. Fix the target.** Define an event-level dataset contract (article × affected asset, UTC timestamps, entity mapping), abnormal-return/CAR outcomes with market-model normal returns, event/estimation windows, controls, and explicit anti-leakage rules.
+- [ ] **B. Fix the evaluation.** Walk-forward chronological splits, multiple instruments and windows, IC / out-of-sample R² / sign-hit-rate with block-bootstrap confidence intervals, multiple-testing correction, mandatory baselines, and pre-registered success criteria.
+- [ ] **C. Data upgrade (gated).** Archive-first raw news capture; long-history event feed plus recent/live financial feed; licence and coverage checks recorded in `docs/dataset_notes.md`.
+- [ ] **D. Feature upgrade (gated).** Ex-ante impact fields (relevance, severity, novelty, entities, direction, confidence) from an LLM with pinned model/prompt and a human-audited sample.
+- [ ] **E. Model ladder (gated).** Regularized linear → gradient boosting; deep learning deferred until the data size justifies it (criteria in the proposal).
+
 ---
 
 ## Definition of Done
@@ -139,6 +151,68 @@ Mirrors §19 of the specification — the project is complete when:
 ## Change Log
 
 Newest first. Every substantive action gets an entry: date, what changed, files touched, and verification.
+
+### 2026-12-24
+
+- **Extended `lucide-react` icons across the navbar, Replay panels, and all sub-pages.**
+  - **What changed:** Added subtle icons to nav links (`Navbar.tsx`), Replay headers/controls (`Calendar`, `Eye`, `Wallet`, `Sunrise`, `Sunset`, `Bot` in `LiveReplay.tsx`), and sub-page headings/tables (`market`, `news`, `predictions`, `models`, `simulation`, `methodology`).
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added `lucide-react` icons throughout the Next.js frontend.**
+  - **What changed:** Installed `lucide-react` (`1.96.0`) in `frontend/` and replaced all text/symbol icons across `Navbar.tsx` (`CandlestickChart`), `LiveReplay.tsx` (`Play`, `Pause`, `ChevronLeft`, `ChevronRight`, `RotateCcw`, `TrendingUp`, `TrendingDown`, `Check`, `X`, `Newspaper`), `PageState.tsx` (`AlertCircle`, `RotateCcw`), `news/page.tsx` (`Search`, `ChevronLeft`, `ChevronRight`), and `predictions/page.tsx` (`Check`, `X`).
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Redesigned the Next.js dashboard around a cohesive visual system, human-readable labels, and the before-open / after-close Replay layout.**
+  - **Visual system (`globals.css`, `layout.tsx`, `Plot.tsx`):** Added light/dark palettes (`#EEF1F4`/`#FFFFFF`/`#16202A` and `#10151B`/`#19212A`/`#E8EDF2` with `#2450B2`/`#7EA6F0`, `#0F7B5F`/`#4CC39B`, `#B4382F`/`#F0847A`), `IBM Plex Sans` with `tabular-nums`, 8/16/24px spacing, 1px divider borders with 6px radius (no nested bordered panels), and live `prefers-color-scheme` chart updates.
+  - **Human-readable labels (`labels.ts`):** Mapped internal identifiers (`ppo_seed_0` → `Agent, run 1`, `buy_and_hold` → `Buy and hold`, `momentum_5` → `5-day momentum`, `other_or_uncertain` → `General or unclear`, etc.) and formatted dates (`12 Apr 2022`).
+  - **Replay (`LiveReplay.tsx`):** Sticky playback bar (`▶`/`❚❚`, `‹`, `›`, `↺`, date slider, `1×`/`2×`/`4×` speed), two-column layout with `SPY price` (20-candle sliding window) and `Portfolio value` on the left, unified `Before the open` (probability bar with 50% mark + agent action) / `After the close` (change today, ✓/✕, running count) panel on the right, and `News around this day` split into `Seen by the model` and `Published this day`.
+  - **Sub-pages & states (`PageState.tsx`, `market`, `news`, `predictions`, `models`, `simulation`, `methodology`):** Added skeleton loaders and actionable `Try again` error panels; stacked Market charts with `1M`/`6M`/`1Y`/`All` ranges and RSI `30`/`70` lines; open paginated News table with search, category chips with counts, and expandable keyword rows; Predictions `50%` line + hit/miss strip; Models finding + dot plot + classifier table; Simulation sorted table with `Cash` baseline and grey/blue curves; Methodology 70ch prose column with all caveats grouped under `Models` and `Trading agent`.
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Restored the `Reset` button to Live Replay controls (`frontend/src/components/LiveReplay.tsx`).**
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added dedicated `Model Accuracy` and `Net Profit / Loss` stat cards to Live Replay (`LiveReplay.tsx`, `globals.css`).**
+  - **What changed:** Promoted `Model Accuracy` (`X%`, `hits / total correct`) and `Net Profit / Loss` (`+/-$...`, `+/-% · Portfolio value`) into dedicated 3-column stat cards (`span 4`) alongside `Opening Price`, `Closing Price`, `Model Call`, and `Agent Decision`.
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added live running accuracy (`Accuracy: X% (hits/total)`) to the Model Call card in Live Replay (`frontend/src/components/LiveReplay.tsx`).**
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added remaining atomic session details and plain-English news interpretations to Live Replay (`frontend/src/components/LiveReplay.tsx`).**
+  - **What changed:** Added `Closing Price` (with daily return badge), `Model Call` (`Up`/`Down` with `Correct`/`Wrong` badge), `Portfolio` value & share count under `Agent Decision`, and per-headline `Interpreted as: <Sentiment> · <Category>` badges (rendered only when `sentiment_label` or `event_category` is available).
+  - **Verified:** `pnpm --dir frontend exec tsc --noEmit` passed with 0 errors; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Simplified the navbar and Live Replay page to a minimal 20-candle sliding window (`Navbar.tsx`, `LiveReplay.tsx`, `page.tsx`, `globals.css`).**
+  - **What changed:** Made the navbar a single solid line with `Stock Market Predictor` on the left and uncolored plain text links on the right; stripped extra text from `/` so only `LIVE REPLAY`, Play/Pause/Step controls, a Speed slider, Portfolio strategy selector, Reveal future path toggle, Session slider, a 20-candle max sliding candlestick chart (`range: [-0.5, 19.5]` so it never warps at the start), and three simple cards (`Opening Price`, `Agent Decision`, and `News`) remain.
+  - **Verified:** `pnpm --dir frontend build` succeeded; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Removed all solid and rounded borders from the Next.js frontend (`frontend/src/app/globals.css`).**
+  - **What changed:** Removed `border`, `border-bottom`, `border-left`, `border-color`, and rounded `border-radius` rules across `.navbar`, `.button`, `.pill`, `.status`, `.card`, `.controls`, `th/td`, and `.error` for a flat, borderless layout.
+  - **Verified:** `pnpm --dir frontend build` succeeded; `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Migrated the frontend to a dedicated Next.js App Router application (`frontend/`) and separated the Flask backend (`src/stock_project/backend/app.py`) into a pure read-only JSON API.**
+  - **What changed:** Removed `frontend/index.html`; scaffolded Next.js 15 + React 19 + TypeScript + `plotly.js-dist-min` in `frontend/` with dedicated routes (`/`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, `/methodology`), a minimal `<Navbar />` (no headings/paragraphs), and `next.config.mjs` rewrites (`/api/*` → `http://127.0.0.1:5000/*`). Updated `app.py` so `GET /` returns an API index JSON alongside `/live-replay`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, and `/methodology`. Updated `.gitignore` for `frontend/node_modules/`, `.next/`, `out/`, and `next-env.d.ts`.
+  - **Verified:** `pnpm --dir frontend build` succeeded (all 7 routes compiled/prerendered); `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 0 skipped, 0 failed**.
+- **Added dedicated page routes (`/view/<section>`), a `/live-replay` API endpoint, and a simplified navbar (`app.py`, `frontend/index.html`, `tests/test_backend.py`).**
+  - **What changed:** Added `GET /live-replay` (pre-joined unseen test timeline, simulation rows, and news from saved artifacts) and `GET /view/<section>` routes in `src/stock_project/backend/app.py`; removed the header `<h1>` and intro `<p>` from `frontend/index.html` so only a minimal sticky `<nav>` bar of dedicated page links remains; each page now fetches only its own API endpoint on load.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **256 passed, 1 skipped** (`node` optional); includes new tests for `/live-replay` and `/view/<section>`.
+- **Separated dashboard sections into focused tabs with a sticky top navbar (`frontend/index.html`).**
+  - **What changed:** Replaced the single long scrolling page with a sticky top `tablist` navbar (`Live replay`, `Market overview`, `News explorer`, `Prediction view`, `Model comparison`, `Trading simulation`, `Methodology`) synced with URL hashes (`#live-replay`, `#market`, etc.), rendering only the active tab's components.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **255 passed, 1 skipped** (`node` optional).
+- **Added an explicit Agent Decision vs. Actual Action plot and KPI card to Live Replay (`frontend/index.html`).**
+  - **What changed:** Added a dedicated `Decision vs. actual action` Plotly step/marker chart (`BUY (+1)` / `HOLD (0)` / `SELL (-1)`) showing the selected agent's chosen signal (`action_name`), executed `BUY`/`SELL` fills, and blocked/no-op signals (`already_long`, `no_position`, etc. from `reason`), plus an updated KPI card showing `Decision → ACTUAL` status, share count, and portfolio value.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **255 passed, 1 skipped** (`node` optional).
+- **Upgraded the Live Replay and Market Overview to a stock-market terminal layout (candlesticks, moving averages, volume subplot, and trade markers).**
+  - **What changed:** `src/stock_project/backend/app.py` (`/market`) now computes `sma_10` and `sma_50` rolling averages in Python via `pandas` alongside the saved OHLCV bars; `frontend/index.html` renders OHLC candlesticks (`#26a69a`/`#ef5350`), `SMA 10` & `SMA 50` overlays, a synchronized color-coded Volume bar subplot, crosshair spike lines, category x-axis (skipping non-trading weekends/holidays), a live OHLCV ticker header, and executed `BUY`/`SELL` trade fill markers on the Live Replay chart.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **255 passed, 1 skipped** (`node` optional); `/market?limit=55` smoke check confirmed `200` with `sma_10` and `sma_50`.
+- **Added an interactive Live Replay visualizer for unseen test data (`frontend/index.html`) for presentation/demo use.**
+  - **What it does:** Adds a `Live replay (unseen test data)` section at the top of the dashboard that steps through the 182 held-out unseen test sessions (`2022-04-12` to `2022-12-30`) in real time using Play/Pause, Step Back/Forward, Reset, Speed (`0.6s`, `0.25s`, `0.08s`), a session scrubber slider, a `Reveal future path` toggle (off by default so predictions are shown before future prices unfold), and a portfolio strategy selector.
+  - **Visualizations & inspector:** Displays live KPI cards (SPY close & actual return, Market+News pre-open call & hit/miss badge, running accuracy/balanced accuracy up to the cursor, selected portfolio value & action), three synchronized Plotly charts (Unseen SPY price with hit/miss UP/DOWN markers, Pre-open `P(up)` confidence stream, and Simulated portfolio equity replay), and a table of pre-cutoff geopolitical headlines visible on the current session date.
+  - **Invariants preserved:** Strictly read-only over saved Phase 1–6 artifacts; no training or live market fetching occurs in any request.
+  - **Files touched:** `frontend/index.html`, `tests/test_backend.py` (added `"Live replay (unseen test data)"` to the required section check), `docs/ROADMAP.md`.
+  - **Verified:** `.venv\Scripts\python.exe -m pytest -o addopts="" -rfs --tb=short` → **255 passed, 1 skipped** (`test_inline_dashboard_javascript_parses_when_node_is_available` skipped because `node` is not installed on PATH).
+
+### 2026-12-02
+
+- **Proposed Phase 8: reframe the research from next-session direction prediction to event-level news-impact measurement (documentation only).** Added [PROPOSAL.md](PROPOSAL.md) and a proposed Phase 8 checklist. The design fixes the **target and evaluation first**, because the model is not the binding constraint: the current 182-session, one-instrument setup cannot detect a small effect, and next-day index direction is close to the hardest possible target.
+  - **Phase A (target):** event dataset contract (article × affected asset, UTC `published_at`/`available_from`, entity mapping, traceability), abnormal-return outcomes using a market-model normal return (`AR`, `CAR` over `[0,+1]`, `[+1,+5]`), magnitude/volatility alternatives, estimation `[-120,-21]` vs event windows, controls, and explicit anti-leakage/anti-circularity rules (no event selection by outcome; no ex-post field as a feature; guards as assertions).
+  - **Phase B (evaluation):** walk-forward chronological splits, multiple instruments and windows, out-of-sample R² / Spearman IC / sign-hit rate with block-bootstrap CIs, multiple-testing correction, mandatory baselines, and pre-registered success criteria.
+  - **Later, gated phases:** C data (archive-first capture; long-history event feed plus recent financial feed; licence checks), D features (ex-ante LLM impact fields with a human-audited sample), E model ladder (regularized linear → gradient boosting; deep learning deferred until data size justifies it).
+  - **Explicitly not done:** no code, tests, data, config, or artifacts were added; `PROJECT_DESCRIPTION.md` was **not** edited. Adopting the reframed research question needs a separate team decision.
+  - **Files touched:** `docs/PROPOSAL.md` (new), `docs/ROADMAP.md`, `README.md` (tree, phase table, references), `docs/ARCHITECTURE.md` (proposed-direction pointer), `AGENTS.md` (current-state line).
+  - **Tests:** none apply — documentation-only change with no code path altered. The pending post-Phase-7 full-suite rerun in `.venv` is unaffected and still required; this entry does not claim it was run. Verified: relative links resolve and the proposed work is consistently labelled "proposal only / not implemented" across all five files.
 
 ### 2026-11-22
 

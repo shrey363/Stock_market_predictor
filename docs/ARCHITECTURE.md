@@ -2,6 +2,8 @@
 
 Basic system architecture for the **Geopolitical Event-Aware Stock Market Prediction and Trading** project. This describes the *target* design; components are implemented phase by phase per [ROADMAP.md](ROADMAP.md). **Phases 1–5 are implemented** — ingestion, cleaning, inspection, event classification, sentiment scoring, the review/evaluation tooling, market feature engineering, pre-cutoff news aggregation, chronological splitting, the naive plus market-only baselines, the market-plus-news comparison, and the deterministic trading simulator with its benchmarks live in `src/stock_project/` (§10 lists exactly what exists). Phase 2's classifier has been **evaluated against 200 human labels** (weak on rare categories: balanced accuracy 0.423, kappa 0.270). The Gymnasium wrapper and RL training, plus the `backend/` and `frontend/` layers, are still target design.
 
+> **Proposed future direction (not implemented):** [PROPOSAL.md](PROPOSAL.md) reframes the research from next-session direction prediction to event-level news-impact measurement, fixing the target and evaluation before any data or model change. It is a proposal only; the implemented architecture below is unchanged.
+
 - Specification: [PROJECT_DESCRIPTION.md](../PROJECT_DESCRIPTION.md)
 - Overview and setup: [README.md](../README.md)
 - Agent and process rules: [AGENTS.md](../AGENTS.md)
@@ -70,8 +72,8 @@ Basic system architecture for the **Geopolitical Event-Aware Stock Market Predic
 | **Features** | `features/technical_indicators.py`, `features/news_features.py` | Session-level market indicators; news aggregation using only pre-cutoff articles; explicit no-news indicator |
 | **Models** | `models/train_baseline.py`, `train_news_aware.py`, `evaluate.py` | Naive baseline, market-only and market+news models with matched settings; chronological evaluation |
 | **Trading** | `trading/simulator.py`, `gym_env.py`, `train_rl.py` | Deterministic portfolio simulator, Gymnasium wrapper, SB3 training, benchmark strategies |
-| **Backend** | `src/stock_project/backend/app.py` (Flask) | Implemented read-only JSON API over saved datasets and experiment results; also serves the dashboard |
-| **Frontend** | `frontend/index.html` (React + Plotly) | Implemented single-page dashboard with all six specification sections and accessible table views |
+| **Backend** | `src/stock_project/backend/app.py` (Flask) | Implemented read-only JSON API over saved datasets and experiment results |
+| **Frontend** | `frontend/` (Next.js App Router + Plotly) | Implemented multi-page dashboard (`/`, `/market`, `/news`, `/predictions`, `/models`, `/simulation`, `/methodology`) proxying `/api/*` to Flask |
 | **Common** | `common/` | Config loading, paths, logging, seeds |
 
 ## 3. Key design rules
@@ -103,6 +105,7 @@ Storage stays CSV/JSON on disk until a real need arises; MongoDB is explicitly a
 
 | Endpoint | Returns |
 |---|---|
+| `GET /live-replay` | Pre-joined unseen test timeline (OHLCV + SMAs + predictions), simulation rows, and pre-cutoff news |
 | `GET /market` | OHLCV + indicators for the configured instrument(s) |
 | `GET /news` | Classified headlines with category, sentiment, timestamps |
 | `GET /predictions` | Per-session predicted probability/direction + top features |

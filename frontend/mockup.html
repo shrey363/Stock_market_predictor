@@ -1,0 +1,751 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Quant Replay Mockup — Geopolitical Event-Aware Trading</title>
+  <style>
+    :root {
+      --bg: #080c14;
+      --bg-elev: #0f1624;
+      --surface: #131c2e;
+      --surface-2: #19243a;
+      --border: rgba(148, 163, 184, 0.14);
+      --border-strong: rgba(148, 163, 184, 0.28);
+      --ink: #eef2ff;
+      --muted: #94a3b8;
+      --dim: #64748b;
+      --blue: #38bdf8;
+      --indigo: #818cf8;
+      --green: #22c55e;
+      --green-soft: rgba(34, 197, 94, 0.14);
+      --red: #f43f5e;
+      --red-soft: rgba(244, 63, 94, 0.14);
+      --amber: #f59e0b;
+      --amber-soft: rgba(245, 158, 11, 0.14);
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: radial-gradient(1200px 600px at 15% -10%, rgba(56, 189, 248, 0.09), transparent 60%),
+                  radial-gradient(900px 500px at 85% -10%, rgba(129, 140, 248, 0.08), transparent 60%),
+                  var(--bg);
+      color: var(--ink);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+    }
+
+    .app { max-width: 1440px; margin: 0 auto; padding: 16px 20px 36px; }
+
+    /* Top Header */
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 16px;
+      padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px;
+      background: rgba(15, 22, 36, 0.85); backdrop-filter: blur(12px);
+      margin-bottom: 14px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .pulse-dot {
+      width: 10px; height: 10px; border-radius: 999px; background: var(--green);
+      box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7);
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse {
+      0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.65); }
+      70% { box-shadow: 0 0 0 8px rgba(34, 197, 94, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+    }
+    .brand h1 { margin: 0; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+    .brand .sub { font-size: 12px; color: var(--muted); }
+    .badge {
+      display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px;
+      border-radius: 999px; font-size: 11px; font-weight: 600; letter-spacing: 0.03em;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    }
+    .badge.sim { color: var(--blue); border-color: rgba(56, 189, 248, 0.35); background: rgba(56, 189, 248, 0.08); }
+
+    .tabs { display: flex; gap: 6px; }
+    .tab {
+      background: transparent; color: var(--muted); border: 1px solid transparent;
+      padding: 7px 13px; border-radius: 9px; font-weight: 600; cursor: pointer; font-size: 13px;
+    }
+    .tab:hover { color: var(--ink); background: var(--surface); }
+    .tab.active { color: var(--ink); background: var(--surface-2); border-color: var(--border-strong); }
+
+    /* Playback Control Bar */
+    .controls-bar {
+      display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 14px;
+      padding: 12px 16px; border: 1px solid var(--border); border-radius: 14px;
+      background: var(--bg-elev); margin-bottom: 14px;
+    }
+    .btn-group { display: flex; align-items: center; gap: 6px; }
+    .btn {
+      background: var(--surface); color: var(--ink); border: 1px solid var(--border-strong);
+      border-radius: 9px; padding: 7px 12px; font-weight: 600; cursor: pointer; font-size: 12.5px;
+      transition: transform 0.08s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .btn:hover { background: var(--surface-2); }
+    .btn:active { transform: scale(0.97); }
+    .btn.primary {
+      background: linear-gradient(135deg, #0284c7, #4f46e5);
+      border-color: rgba(56, 189, 248, 0.5); color: #fff; min-width: 92px;
+    }
+    .btn.speed.active { border-color: var(--blue); color: var(--blue); background: rgba(56, 189, 248, 0.12); }
+
+    .scrubber-wrap { display: flex; align-items: center; gap: 12px; min-width: 0; }
+    .date-pill {
+      font-family: var(--mono); font-size: 13px; font-weight: 700; color: var(--blue);
+      background: rgba(56, 189, 248, 0.1); border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 5px 10px; border-radius: 8px; white-space: nowrap;
+    }
+    input[type="range"] { flex: 1; accent-color: var(--blue); cursor: pointer; }
+    .step-count { font-family: var(--mono); font-size: 12px; color: var(--muted); white-space: nowrap; }
+
+    .bookmarks { display: flex; gap: 6px; flex-wrap: wrap; }
+    .bm-btn {
+      background: var(--surface); border: 1px dashed var(--border-strong); color: var(--muted);
+      border-radius: 8px; padding: 5px 9px; font-size: 11.5px; cursor: pointer;
+    }
+    .bm-btn:hover { color: var(--ink); border-color: var(--blue); }
+
+    /* KPI Strip */
+    .kpi-strip {
+      display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px; margin-bottom: 14px;
+    }
+    .kpi {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 12px;
+      padding: 11px 13px;
+    }
+    .kpi .label { font-size: 11px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .kpi .val {
+      font-family: var(--mono); font-size: 19px; font-weight: 700; margin-top: 3px;
+      font-variant-numeric: tabular-nums;
+    }
+    .kpi .sub { font-family: var(--mono); font-size: 11.5px; color: var(--dim); margin-top: 2px; }
+    .pos { color: var(--green); }
+    .neg { color: var(--red); }
+    .neu { color: var(--amber); }
+
+    /* Main 2-Column Theater */
+    .theater {
+      display: grid; grid-template-columns: 1.45fr 1fr; gap: 14px; align-items: start;
+    }
+    .col { display: grid; gap: 14px; }
+
+    .panel {
+      background: var(--bg-elev); border: 1px solid var(--border); border-radius: 14px;
+      padding: 14px 16px; position: relative; overflow: hidden;
+    }
+    .panel-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 10px;
+    }
+    .panel-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+    .panel-meta { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+
+    /* SVG Charts */
+    .chart-box { width: 100%; height: 260px; }
+    .chart-box.tall { height: 290px; }
+    svg { width: 100%; height: 100%; display: block; overflow: visible; }
+
+    /* Algorithm Brain Panel */
+    .brain-grid { display: grid; gap: 12px; }
+    .prob-row { display: grid; gap: 6px; }
+    .prob-head { display: flex; justify-content: space-between; font-size: 12.5px; }
+    .prob-track {
+      height: 10px; border-radius: 999px; background: var(--surface-2); overflow: hidden;
+      border: 1px solid var(--border); position: relative;
+    }
+    .prob-mid {
+      position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: rgba(255,255,255,0.28); z-index: 2;
+    }
+    .prob-fill {
+      height: 100%; border-radius: 999px; transition: width 0.25s ease;
+      background: linear-gradient(90deg, var(--blue), var(--indigo));
+    }
+    .prob-fill.news { background: linear-gradient(90deg, #a855f7, #ec4899); }
+
+    .action-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .act-card {
+      text-align: center; padding: 12px 8px; border-radius: 11px;
+      border: 1px solid var(--border); background: var(--surface);
+      opacity: 0.42; transition: all 0.2s ease;
+    }
+    .act-card .act-name { font-family: var(--mono); font-size: 14px; font-weight: 800; letter-spacing: 0.06em; }
+    .act-card .act-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .act-card.active { opacity: 1; transform: translateY(-1px); }
+    .act-card.active.buy { border-color: var(--green); background: var(--green-soft); box-shadow: 0 0 22px rgba(34, 197, 94, 0.2); color: #bbf7d0; }
+    .act-card.active.sell { border-color: var(--red); background: var(--red-soft); box-shadow: 0 0 22px rgba(244, 63, 94, 0.2); color: #fecdd3; }
+    .act-card.active.hold { border-color: var(--amber); background: var(--amber-soft); box-shadow: 0 0 22px rgba(245, 158, 11, 0.18); color: #fde68a; }
+
+    .outcome-box {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .hit-pill {
+      font-family: var(--mono); font-weight: 700; font-size: 12px; padding: 3px 9px; border-radius: 999px;
+    }
+    .hit-pill.hit { background: var(--green-soft); color: var(--green); border: 1px solid rgba(34,197,94,0.35); }
+    .hit-pill.miss { background: var(--red-soft); color: var(--red); border: 1px solid rgba(244,63,94,0.35); }
+
+    /* News Wire */
+    .news-list { display: grid; gap: 8px; max-height: 290px; overflow-y: auto; padding-right: 4px; }
+    .news-item {
+      padding: 10px 12px; border-radius: 10px; background: var(--surface); border: 1px solid var(--border);
+      animation: slideIn 0.22s ease;
+    }
+    @keyframes slideIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+    .news-item .headline { font-size: 13px; font-weight: 600; color: var(--ink); margin-bottom: 6px; }
+    .news-tags { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .tag {
+      font-family: var(--mono); font-size: 10.5px; padding: 2px 7px; border-radius: 6px;
+      background: var(--surface-2); color: var(--muted); border: 1px solid var(--border);
+    }
+    .tag.pos { color: var(--green); border-color: rgba(34,197,94,0.3); background: var(--green-soft); }
+    .tag.neg { color: var(--red); border-color: rgba(244,63,94,0.3); background: var(--red-soft); }
+    .no-news {
+      padding: 22px; text-align: center; border-radius: 10px; border: 1px dashed var(--border-strong);
+      color: var(--muted); background: rgba(19, 28, 46, 0.5);
+    }
+
+    /* Interactive NLP Sandbox */
+    .sandbox {
+      margin-top: 14px; padding: 14px 16px; border-radius: 14px;
+      border: 1px solid rgba(129, 140, 248, 0.28); background: rgba(15, 22, 36, 0.9);
+    }
+    .sandbox-row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+    .sandbox input[type="text"] {
+      flex: 1; min-width: 260px; background: var(--bg); color: var(--ink);
+      border: 1px solid var(--border-strong); border-radius: 9px; padding: 9px 12px; font-size: 13.5px;
+    }
+    .sandbox-result { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 10px; }
+
+    /* Secondary Tabs */
+    .hidden { display: none !important; }
+    .bench-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; font-variant-numeric: tabular-nums; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); }
+    th { color: var(--muted); font-size: 11.5px; text-transform: uppercase; letter-spacing: 0.05em; }
+
+    @media (max-width: 1080px) {
+      .theater, .bench-grid { grid-template-columns: 1fr; }
+      .kpi-strip { grid-template-columns: repeat(3, 1fr); }
+      .controls-bar { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .kpi-strip { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <span class="pulse-dot" id="liveDot"></span>
+        <div>
+          <h1>Geopolitical Event-Aware Trading Simulator</h1>
+          <div class="sub">Interactive Design Mockup · Saved Held-Out Sample (`SPY`, 2022-04-12 → 2022-05-16)</div>
+        </div>
+        <span class="badge sim">SIMULATION ONLY · NO LIVE TRADING</span>
+      </div>
+      <nav class="tabs" role="tablist">
+        <button class="tab active" data-tab="replay">Live Replay</button>
+        <button class="tab" data-tab="benchmarks">Model Benchmarks</button>
+        <button class="tab" data-tab="methodology">Methodology &amp; Caveats</button>
+      </nav>
+    </header>
+
+    <!-- TAB 1: LIVE REPLAY -->
+    <main id="tab-replay">
+      <section class="controls-bar">
+        <div class="btn-group">
+          <button class="btn primary" id="playBtn">▶ Play</button>
+          <button class="btn" id="prevBtn" title="Previous session">◀</button>
+          <button class="btn" id="nextBtn" title="Next session">▶</button>
+          <button class="btn speed active" data-speed="900">1x</button>
+          <button class="btn speed" data-speed="450">2x</button>
+          <button class="btn speed" data-speed="200">4x</button>
+        </div>
+
+        <div class="scrubber-wrap">
+          <span class="date-pill" id="datePill">2022-04-12</span>
+          <input type="range" id="scrubber" min="0" max="23" value="0" />
+          <span class="step-count" id="stepCount">Day 1 / 24</span>
+        </div>
+
+        <div class="bookmarks">
+          <button class="bm-btn" data-jump="3">⚡ First Buy</button>
+          <button class="bm-btn" data-jump="16">🛡 Sell Before Drop</button>
+          <button class="bm-btn" data-jump="18">📉 Market Dip</button>
+          <button class="bm-btn" data-jump="20">🔄 Re-Entry Buy</button>
+        </div>
+      </section>
+
+      <section class="kpi-strip">
+        <div class="kpi">
+          <div class="label">SPY Close</div>
+          <div class="val" id="kpiPrice">$438.29</div>
+          <div class="sub" id="kpiNextRet">Next: -0.37%</div>
+        </div>
+        <div class="kpi">
+          <div class="label">PPO Portfolio</div>
+          <div class="val" id="kpiPort">$100,000</div>
+          <div class="sub" id="kpiPortRet">0.00% vs $100k</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Buy &amp; Hold</div>
+          <div class="val" id="kpiBH">$98,823</div>
+          <div class="sub" id="kpiBHRet">-1.18%</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Position</div>
+          <div class="val" id="kpiShares">0 sh</div>
+          <div class="sub" id="kpiCash">Cash: $100,000</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Cumulative Fees</div>
+          <div class="val" id="kpiFees">$0.00</div>
+          <div class="sub">10 bps / trade</div>
+        </div>
+        <div class="kpi">
+          <div class="label">Pre-Cutoff News</div>
+          <div class="val" id="kpiNewsCount">2</div>
+          <div class="sub" id="kpiSent">Net sentiment: 0.0</div>
+        </div>
+      </section>
+
+      <section class="theater">
+        <!-- LEFT: Market Chart + Equity Race -->
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">SPY Price &amp; RL Execution Tape</span>
+              <span class="panel-meta">▲ BUY · ▼ SELL · ○ HOLD</span>
+            </div>
+            <div class="chart-box tall" id="priceChart"></div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Portfolio Equity Race (Start = $100,000)</span>
+              <span class="panel-meta" style="color:var(--blue)">— PPO Seed 0 &nbsp; <span style="color:var(--green)">— Buy &amp; Hold</span> &nbsp; <span style="color:var(--amber)">— Momentum-5</span></span>
+            </div>
+            <div class="chart-box" id="equityChart"></div>
+          </div>
+        </div>
+
+        <!-- RIGHT: Algorithm Brain + News Wire -->
+        <div class="col">
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Algorithm Brain · Decision Pipeline</span>
+              <span class="panel-meta" id="execReason">hold</span>
+            </div>
+            <div class="brain-grid">
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span>Supervised: Market-Only P(Up)</span>
+                  <strong style="font-family:var(--mono)" id="probMktVal">60.1%</strong>
+                </div>
+                <div class="prob-track">
+                  <div class="prob-mid"></div>
+                  <div class="prob-fill" id="probMktBar" style="width:60.1%"></div>
+                </div>
+              </div>
+
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span>Supervised: Market + News P(Up)</span>
+                  <strong style="font-family:var(--mono)" id="probNewsVal">58.4%</strong>
+                </div>
+                <div class="prob-track">
+                  <div class="prob-mid"></div>
+                  <div class="prob-fill news" id="probNewsBar" style="width:58.4%"></div>
+                </div>
+              </div>
+
+              <div class="action-cards">
+                <div class="act-card buy" id="actBuy">
+                  <div class="act-name">BUY</div>
+                  <div class="act-sub">Open Long</div>
+                </div>
+                <div class="act-card hold" id="actHold">
+                  <div class="act-name">HOLD</div>
+                  <div class="act-sub">Stay Put</div>
+                </div>
+                <div class="act-card sell" id="actSell">
+                  <div class="act-name">SELL</div>
+                  <div class="act-sub">Close All</div>
+                </div>
+              </div>
+
+              <div class="outcome-box">
+                <div>
+                  <div style="color:var(--muted);font-size:11.5px">Session Outcome (Actual Close)</div>
+                  <div id="outcomeText" style="font-weight:600">Market+News predicted UP · Actual -0.37%</div>
+                </div>
+                <span class="hit-pill miss" id="hitPill">✗ MISS</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <span class="panel-title">Pre-Cutoff News Wire</span>
+              <span class="panel-meta">available_from ≤ cutoff</span>
+            </div>
+            <div class="news-list" id="newsList"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Optional What-If NLP Sandbox -->
+      <section class="sandbox">
+        <div class="panel-head" style="margin-bottom:8px">
+          <span class="panel-title" style="color:var(--indigo)">Interactive Concept: "Test Your Own Headline" (NLP Preview Only)</span>
+          <span class="panel-meta">Rule-based taxonomy + lexicon preview</span>
+        </div>
+        <div class="sandbox-row">
+          <input type="text" id="customHeadline" value="US imposes sweeping sanctions on oil exports amid escalating conflict" />
+          <button class="btn" id="testHeadlineBtn">Classify Headline</button>
+        </div>
+        <div class="sandbox-result" id="sandboxResult"></div>
+      </section>
+    </main>
+
+    <!-- TAB 2: BENCHMARKS -->
+    <main id="tab-benchmarks" class="hidden">
+      <div class="bench-grid">
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Full Held-Out Test Period (182 Sessions)</span>
+            <span class="panel-meta">2022-04-12 → 2022-12-30</span>
+          </div>
+          <table>
+            <thead><tr><th>Strategy</th><th>Final Value</th><th>Return</th><th>Trades</th><th>Max Drawdown</th></tr></thead>
+            <tbody>
+              <tr><td>PPO Seed 0</td><td class="pos">$100,840</td><td class="pos">+0.84%</td><td>—</td><td>—</td></tr>
+              <tr><td>Cash Baseline</td><td>$100,000</td><td>0.00%</td><td>0</td><td>0.00%</td></tr>
+              <tr><td>PPO Mean (3 seeds)</td><td class="neg">$95,060</td><td class="neg">-4.94%</td><td>—</td><td>—</td></tr>
+              <tr><td>Buy &amp; Hold</td><td class="neg">$86,250</td><td class="neg">-13.75%</td><td>1</td><td>—</td></tr>
+              <tr><td>Momentum-5</td><td class="neg">$74,970</td><td class="neg">-25.03%</td><td>High</td><td>—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="panel">
+          <div class="panel-head">
+            <span class="panel-title">Supervised Direction Models</span>
+            <span class="panel-meta">Honest Comparison</span>
+          </div>
+          <table>
+            <thead><tr><th>Model</th><th>Accuracy</th><th>Balanced Acc</th><th>ROC-AUC</th></tr></thead>
+            <tbody>
+              <tr><td>Naive Majority</td><td>0.429</td><td>0.500</td><td>0.500</td></tr>
+              <tr><td>Market-Only (LogReg)</td><td>0.445</td><td>0.506</td><td>0.532</td></tr>
+              <tr><td>Market + News (LogReg)</td><td>0.456</td><td>0.514</td><td>0.525</td></tr>
+            </tbody>
+          </table>
+          <p style="color:var(--muted);font-size:12.5px;margin-top:12px">
+            Key takeaway: Adding rule-based geopolitical news features shifted balanced accuracy by only +0.8%, which is indistinguishable from noise on 182 sessions.
+          </p>
+        </div>
+      </div>
+    </main>
+
+    <!-- TAB 3: METHODOLOGY -->
+    <main id="tab-methodology" class="hidden">
+      <div class="panel">
+        <div class="panel-head">
+          <span class="panel-title">Engineering Invariants &amp; Honest Caveats</span>
+          <span class="panel-meta">Research Prototype</span>
+        </div>
+        <ul style="color:var(--muted);display:grid;gap:8px;padding-left:18px">
+          <li><strong style="color:var(--ink)">Strict Prediction Cutoff:</strong> Only articles with <code>available_from ≤ news_cutoff_utc</code> are visible; missing news sets <code>no_news = 1</code> instead of imputing neutral sentiment.</li>
+          <li><strong style="color:var(--ink)">Deterministic Execution:</strong> Actions are decided pre-open, filled at session open with 10 bps cost, and marked at session close.</li>
+          <li><strong style="color:var(--ink)">Honest Limitations:</strong> 96.3% of headlines fall into <code>other_or_uncertain</code>; PPO returns vary across random seeds (+0.84% to -8.14%) and do not reliably beat cash.</li>
+        </ul>
+      </div>
+    </main>
+  </div>
+
+  <script>
+    // Real 24-session slice extracted from phase4_test_predictions.csv, phase6_test_portfolio_values.csv, and news_classified_*.csv
+    const DATA = {
+      pred: [
+        {session_date:"2022-04-12",next_session_return:-0.003705,target:0,probability_up_market_only:0.6014,prediction_market_only:1,probability_up_market_news:0.5844,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-04-13",next_session_return:0.011454,target:1,probability_up_market_only:0.5522,prediction_market_only:1,probability_up_market_news:0.5324,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-04-14",next_session_return:-0.012452,target:0,probability_up_market_only:0.5600,prediction_market_only:1,probability_up_market_news:0.5795,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-04-18",next_session_return:0.000411,target:1,probability_up_market_only:0.5671,prediction_market_only:1,probability_up_market_news:0.5779,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-04-19",next_session_return:0.016143,target:1,probability_up_market_only:0.5850,prediction_market_only:1,probability_up_market_news:0.6139,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-04-20",next_session_return:-0.000742,target:0,probability_up_market_only:0.5459,prediction_market_only:1,probability_up_market_news:0.5680,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-04-21",next_session_return:-0.014954,target:0,probability_up_market_only:0.5585,prediction_market_only:1,probability_up_market_news:0.5833,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-04-22",next_session_return:-0.027439,target:0,probability_up_market_only:0.5507,prediction_market_only:1,probability_up_market_news:0.5753,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-04-25",next_session_return:0.005798,target:1,probability_up_market_only:0.5619,prediction_market_only:1,probability_up_market_news:0.5891,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-04-26",next_session_return:-0.028961,target:0,probability_up_market_only:0.5528,prediction_market_only:1,probability_up_market_news:0.5869,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-04-27",next_session_return:0.002812,target:1,probability_up_market_only:0.6110,prediction_market_only:1,probability_up_market_news:0.6498,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-04-28",next_session_return:0.025259,target:1,probability_up_market_only:0.5521,prediction_market_only:1,probability_up_market_news:0.5843,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-04-29",next_session_return:-0.036956,target:0,probability_up_market_only:0.5088,prediction_market_only:1,probability_up_market_news:0.5318,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-05-02",next_session_return:0.006019,target:1,probability_up_market_only:0.5883,prediction_market_only:1,probability_up_market_news:0.6120,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-05-03",next_session_return:0.004584,target:1,probability_up_market_only:0.5243,prediction_market_only:1,probability_up_market_news:0.5471,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-05-04",next_session_return:0.030453,target:1,probability_up_market_only:0.5489,prediction_market_only:1,probability_up_market_news:0.5812,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-05-05",next_session_return:-0.035543,target:0,probability_up_market_only:0.4935,prediction_market_only:0,probability_up_market_news:0.4993,prediction_market_news:0,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-05-06",next_session_return:-0.005969,target:0,probability_up_market_only:0.5882,prediction_market_only:1,probability_up_market_news:0.6039,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-05-09",next_session_return:-0.032017,target:0,probability_up_market_only:0.5541,prediction_market_only:1,probability_up_market_news:0.5434,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-05-10",next_session_return:0.002311,target:1,probability_up_market_only:0.6096,prediction_market_only:1,probability_up_market_news:0.6369,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-05-11",next_session_return:-0.015886,target:0,probability_up_market_only:0.5153,prediction_market_only:1,probability_up_market_news:0.5234,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-05-12",next_session_return:-0.001044,target:0,probability_up_market_only:0.5920,prediction_market_only:1,probability_up_market_news:0.6193,prediction_market_news:1,correct_market_only:0,correct_market_news:0},
+        {session_date:"2022-05-13",next_session_return:0.023908,target:1,probability_up_market_only:0.5918,prediction_market_only:1,probability_up_market_news:0.6094,prediction_market_news:1,correct_market_only:1,correct_market_news:1},
+        {session_date:"2022-05-16",next_session_return:-0.004058,target:0,probability_up_market_only:0.5235,prediction_market_only:1,probability_up_market_news:0.4838,prediction_market_news:0,correct_market_only:0,correct_market_news:1}
+      ],
+      ppo0: [
+        {session_date:"2022-04-12",price_close:438.29,action_name:"hold",executed:false,reason:"hold",shares_after:0,transaction_cost:0,cash:100000,portfolio_value:100000},
+        {session_date:"2022-04-13",price_close:443.31,action_name:"hold",executed:false,reason:"hold",shares_after:0,transaction_cost:0,cash:100000,portfolio_value:100000},
+        {session_date:"2022-04-14",price_close:437.79,action_name:"hold",executed:false,reason:"hold",shares_after:0,transaction_cost:0,cash:100000,portfolio_value:100000},
+        {session_date:"2022-04-18",price_close:437.97,action_name:"buy",executed:true,reason:"bought 228 sh @ $436.81",shares_after:228,transaction_cost:99.59,cash:307.73,portfolio_value:100164.89},
+        {session_date:"2022-04-19",price_close:445.04,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:101776.85},
+        {session_date:"2022-04-20",price_close:444.71,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:101701.61},
+        {session_date:"2022-04-21",price_close:438.06,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:100185.41},
+        {session_date:"2022-04-22",price_close:426.04,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:97444.85},
+        {session_date:"2022-04-25",price_close:428.51,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:98008.01},
+        {session_date:"2022-04-26",price_close:416.10,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:95178.53},
+        {session_date:"2022-04-27",price_close:417.27,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:95445.29},
+        {session_date:"2022-04-28",price_close:427.81,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:97848.41},
+        {session_date:"2022-04-29",price_close:412.00,action_name:"buy",executed:false,reason:"already_long",shares_after:228,transaction_cost:0,cash:307.73,portfolio_value:94243.73},
+        {session_date:"2022-05-02",price_close:414.48,action_name:"sell",executed:true,reason:"sold 228 sh @ $412.07",shares_after:0,transaction_cost:93.95,cash:94165.74,portfolio_value:94165.74},
+        {session_date:"2022-05-03",price_close:416.38,action_name:"buy",executed:true,reason:"bought 226 sh @ $415.01",shares_after:226,transaction_cost:93.79,cash:279.68,portfolio_value:94381.56},
+        {session_date:"2022-05-04",price_close:429.06,action_name:"buy",executed:false,reason:"already_long",shares_after:226,transaction_cost:0,cash:279.68,portfolio_value:97247.24},
+        {session_date:"2022-05-05",price_close:413.81,action_name:"sell",executed:true,reason:"sold 226 sh @ $424.55",shares_after:0,transaction_cost:95.95,cash:96132.03,portfolio_value:96132.03},
+        {session_date:"2022-05-06",price_close:411.34,action_name:"sell",executed:false,reason:"no_position",shares_after:0,transaction_cost:0,cash:96132.03,portfolio_value:96132.03},
+        {session_date:"2022-05-09",price_close:398.17,action_name:"sell",executed:false,reason:"no_position",shares_after:0,transaction_cost:0,cash:96132.03,portfolio_value:96132.03},
+        {session_date:"2022-05-10",price_close:399.09,action_name:"sell",executed:false,reason:"no_position",shares_after:0,transaction_cost:0,cash:96132.03,portfolio_value:96132.03},
+        {session_date:"2022-05-11",price_close:392.75,action_name:"buy",executed:true,reason:"bought 241 sh @ $398.07",shares_after:241,transaction_cost:95.93,cash:101.23,portfolio_value:94753.98},
+        {session_date:"2022-05-12",price_close:392.34,action_name:"buy",executed:false,reason:"already_long",shares_after:241,transaction_cost:0,cash:101.23,portfolio_value:94655.16},
+        {session_date:"2022-05-13",price_close:401.72,action_name:"buy",executed:false,reason:"already_long",shares_after:241,transaction_cost:0,cash:101.23,portfolio_value:96915.75},
+        {session_date:"2022-05-16",price_close:400.09,action_name:"buy",executed:false,reason:"already_long",shares_after:241,transaction_cost:0,cash:101.23,portfolio_value:96522.91}
+      ],
+      bh: [98822.56,99952.06,98710.06,98750.56,100341.31,100267.06,98770.81,96066.31,96622.06,93829.81,94093.06,96464.56,92907.31,93465.31,93892.81,96745.81,93314.56,92758.81,89795.56,90002.56,88576.06,88483.81,90594.31,90227.56],
+      mom: [100000,100000,98604.21,98285.42,98285.42,97703.55,96247.20,95899.67,95899.67,95899.67,95899.67,95899.67,93184.60,93107.29,93107.29,93107.29,90662.26,89978.74,89978.74,89978.74,89978.74,89978.74,89978.74,89913.78],
+      news: [
+        {d:"2022-04-12",headline:"Biden Announces New Gun Control Rule, ATF Nominee",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-12",headline:"Trump Is Basking In Surreal, Adoring Mar-a-Lago Bubble, Says Reporter",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-13",headline:"DOJ Denies Jan. 6 Panel Details In Trump Records Probe",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-14",headline:"Blame Trump? Jury Hears That Defense At Capitol Riot Trial",event_category:"other_or_uncertain",sentiment_label:"negative",sentiment_score:-1},
+        {d:"2022-04-19",headline:"Happy Tax Day! Even The Treasury Department Thinks The IRS Is Terrible.",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-20",headline:"Justice Department Prepares To Appeal Judge's Ruling On Transportation Mask Mandate",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-21",headline:"Ex-Labor Secretary Warns How Donald Trump Could Actually Steal The 2024 Election",event_category:"other_or_uncertain",sentiment_label:"negative",sentiment_score:-1},
+        {d:"2022-04-22",headline:"Biden Administration Urges Global Trade Chief To Release COVID-19 Patent Waiver Text",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-26",headline:"Donald Trump Says Prince Harry Is 'Whipped' In Marriage To Meghan Markle",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-27",headline:"Trump's Latest Boast Gets Brutal Fact-Check From His Own Niece",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-04-28",headline:"Ex-FBI Assistant Director Accuses Tucker Carlson Of Aiding And Abetting Terrorism",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-05-02",headline:"Pelosi Visits Kyiv, Meets With Ukraine President",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-05-04",headline:"Protests Held Outside Supreme Court Following Shocking Leaked Draft About Abortion Rights",event_category:"other_or_uncertain",sentiment_label:"negative",sentiment_score:-1},
+        {d:"2022-05-05",headline:"J.D. Vance, Trump's Pick In Ohio, Wins GOP Senate Primary",event_category:"other_or_uncertain",sentiment_label:"positive",sentiment_score:1},
+        {d:"2022-05-06",headline:"Lawyer For Roe Calls Overturning The Law 'Giant Step Backward' For Privacy Rights",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0},
+        {d:"2022-05-10",headline:"Panel Probing Jan. 6 Attack Still Undecided On Interviewing Trump, Pence",event_category:"other_or_uncertain",sentiment_label:"negative",sentiment_score:-1},
+        {d:"2022-05-12",headline:"House Lawmakers Approve Resolution Allowing Their Own Staffers To Unionize",event_category:"other_or_uncertain",sentiment_label:"positive",sentiment_score:1},
+        {d:"2022-05-16",headline:"Melania Trump Rips Vogue 'Bias' For Keeping Her Off The Cover",event_category:"other_or_uncertain",sentiment_label:"neutral",sentiment_score:0}
+      ]
+    };
+
+    let idx = 0, timer = null, speedMs = 900;
+    const fmtUSD = n => new Intl.NumberFormat('en-US', { style:'currency', currency:'USD', maximumFractionDigits:0 }).format(n);
+    const fmtPct = n => (n >= 0 ? '+' : '') + (n * 100).toFixed(2) + '%';
+
+    function drawSVGChart(containerId, series, opts) {
+      const el = document.getElementById(containerId);
+      const W = 720, H = opts.height || 240, pad = { l: 54, r: 16, t: 14, b: 26 };
+      const allVals = series.flatMap(s => s.values);
+      const minV = Math.min(...allVals), maxV = Math.max(...allVals);
+      const span = (maxV - minV) || 1;
+      const yMin = minV - span * 0.08, yMax = maxV + span * 0.08;
+      const xAt = i => pad.l + (i / (DATA.pred.length - 1)) * (W - pad.l - pad.r);
+      const yAt = v => pad.t + (1 - (v - yMin) / (yMax - yMin)) * (H - pad.t - pad.b);
+
+      let grid = '';
+      for (let g = 0; g <= 4; g++) {
+        const val = yMin + (g / 4) * (yMax - yMin);
+        const y = yAt(val);
+        grid += `<line x1="${pad.l}" y1="${y}" x2="${W - pad.r}" y2="${y}" stroke="rgba(148,163,184,0.12)" />`;
+        grid += `<text x="${pad.l - 8}" y="${y + 4}" text-anchor="end" fill="#64748b" font-size="11" font-family="monospace">${opts.prefix || '$'}${Math.round(val).toLocaleString()}</text>`;
+      }
+
+      const cx = xAt(idx);
+      const cursor = `<line x1="${cx}" y1="${pad.t}" x2="${cx}" y2="${H - pad.b}" stroke="rgba(56,189,248,0.45)" stroke-dasharray="4 4" />`;
+
+      let paths = '';
+      series.forEach(s => {
+        const pts = s.values.slice(0, idx + 1).map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+        const ghost = s.values.map((v, i) => `${xAt(i).toFixed(1)},${yAt(v).toFixed(1)}`).join(' ');
+        paths += `<polyline fill="none" stroke="${s.color}" stroke-opacity="0.14" stroke-width="1.5" points="${ghost}" />`;
+        paths += `<polyline fill="none" stroke="${s.color}" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />`;
+        const ly = yAt(s.values[idx]);
+        paths += `<circle cx="${cx}" cy="${ly}" r="4.5" fill="${s.color}" stroke="#080c14" stroke-width="2" />`;
+      });
+
+      let markers = '';
+      if (opts.showTrades) {
+        DATA.ppo0.slice(0, idx + 1).forEach((row, i) => {
+          if (!row.executed) return;
+          const x = xAt(i), y = yAt(row.price_close);
+          if (row.action_name === 'buy') {
+            markers += `<polygon points="${x},${y-13} ${x-6},${y-3} ${x+6},${y-3}" fill="#22c55e" stroke="#080c14" stroke-width="1.2" />`;
+          } else if (row.action_name === 'sell') {
+            markers += `<polygon points="${x},${y+13} ${x-6},${y+3} ${x+6},${y+3}" fill="#f43f5e" stroke="#080c14" stroke-width="1.2" />`;
+          }
+        });
+      }
+
+      el.innerHTML = `<svg viewBox="0 0 ${W} ${H}">${grid}${cursor}${paths}${markers}</svg>`;
+    }
+
+    function render() {
+      const p = DATA.pred[idx];
+      const sim = DATA.ppo0[idx];
+      const bhVal = DATA.bh[idx];
+      const fees = DATA.ppo0.slice(0, idx + 1).reduce((a, b) => a + b.transaction_cost, 0);
+      const dayNews = DATA.news.filter(n => n.d === p.session_date);
+      const netSent = dayNews.reduce((a, b) => a + b.sentiment_score, 0);
+
+      document.getElementById('datePill').textContent = p.session_date;
+      document.getElementById('stepCount').textContent = `Day ${idx + 1} / ${DATA.pred.length}`;
+      document.getElementById('scrubber').value = idx;
+
+      document.getElementById('kpiPrice').textContent = '$' + sim.price_close.toFixed(2);
+      const nr = document.getElementById('kpiNextRet');
+      nr.textContent = `Next: ${fmtPct(p.next_session_return)}`;
+      nr.className = 'sub ' + (p.next_session_return >= 0 ? 'pos' : 'neg');
+
+      const portRet = (sim.portfolio_value - 100000) / 100000;
+      document.getElementById('kpiPort').textContent = fmtUSD(sim.portfolio_value);
+      const pr = document.getElementById('kpiPortRet');
+      pr.textContent = `${fmtPct(portRet)} vs $100k`;
+      pr.className = 'sub ' + (portRet >= 0 ? 'pos' : 'neg');
+
+      const bhRet = (bhVal - 100000) / 100000;
+      document.getElementById('kpiBH').textContent = fmtUSD(bhVal);
+      const br = document.getElementById('kpiBHRet');
+      br.textContent = fmtPct(bhRet);
+      br.className = 'sub ' + (bhRet >= 0 ? 'pos' : 'neg');
+
+      document.getElementById('kpiShares').textContent = `${sim.shares_after} sh`;
+      document.getElementById('kpiCash').textContent = `Cash: ${fmtUSD(sim.cash)}`;
+      document.getElementById('kpiFees').textContent = '$' + fees.toFixed(2);
+      document.getElementById('kpiNewsCount').textContent = dayNews.length;
+      document.getElementById('kpiSent').textContent = dayNews.length ? `Net sentiment: ${netSent}` : 'no_news = 1 (explicit)';
+
+      // Algorithm Brain
+      const pm = (p.probability_up_market_only * 100).toFixed(1) + '%';
+      const pn = (p.probability_up_market_news * 100).toFixed(1) + '%';
+      document.getElementById('probMktVal').textContent = pm;
+      document.getElementById('probMktBar').style.width = pm;
+      document.getElementById('probNewsVal').textContent = pn;
+      document.getElementById('probNewsBar').style.width = pn;
+      document.getElementById('execReason').textContent = sim.reason;
+
+      ['actBuy', 'actHold', 'actSell'].forEach(id => document.getElementById(id).classList.remove('active'));
+      if (sim.action_name === 'buy') document.getElementById('actBuy').classList.add('active');
+      else if (sim.action_name === 'sell') document.getElementById('actSell').classList.add('active');
+      else document.getElementById('actHold').classList.add('active');
+
+      const predDir = p.prediction_market_news === 1 ? 'UP' : 'DOWN';
+      const hit = p.correct_market_news === 1;
+      document.getElementById('outcomeText').textContent = `Market+News predicted ${predDir} · Actual ${fmtPct(p.next_session_return)}`;
+      const pill = document.getElementById('hitPill');
+      pill.textContent = hit ? '✓ HIT' : '✗ MISS';
+      pill.className = 'hit-pill ' + (hit ? 'hit' : 'miss');
+
+      // News Wire
+      const nl = document.getElementById('newsList');
+      if (!dayNews.length) {
+        nl.innerHTML = `<div class="no-news"><strong>NO NEWS IN PRE-CUTOFF WINDOW</strong><br><span style="font-size:12px">Invariant 3: <code>no_news = 1</code>, zero counts, no neutral sentiment imputed.</span></div>`;
+      } else {
+        nl.innerHTML = dayNews.map(n => `
+          <div class="news-item">
+            <div class="headline">${n.headline}</div>
+            <div class="news-tags">
+              <span class="tag">${n.event_category}</span>
+              <span class="tag ${n.sentiment_label === 'positive' ? 'pos' : n.sentiment_label === 'negative' ? 'neg' : ''}">${n.sentiment_label} (${n.sentiment_score})</span>
+            </div>
+          </div>
+        `).join('');
+      }
+
+      drawSVGChart('priceChart', [{ color: '#38bdf8', values: DATA.ppo0.map(r => r.price_close) }], { height: 260, showTrades: true });
+      drawSVGChart('equityChart', [
+        { color: '#38bdf8', values: DATA.ppo0.map(r => r.portfolio_value) },
+        { color: '#22c55e', values: DATA.bh },
+        { color: '#f59e0b', values: DATA.mom }
+      ], { height: 220 });
+    }
+
+    function togglePlay() {
+      const btn = document.getElementById('playBtn');
+      if (timer) {
+        clearInterval(timer); timer = null; btn.textContent = '▶ Play';
+      } else {
+        if (idx >= DATA.pred.length - 1) idx = 0;
+        btn.textContent = '⏸ Pause';
+        timer = setInterval(() => {
+          if (idx < DATA.pred.length - 1) { idx++; render(); }
+          else togglePlay();
+        }, speedMs);
+      }
+    }
+
+    document.getElementById('playBtn').onclick = togglePlay;
+    document.getElementById('prevBtn').onclick = () => { if (idx > 0) { idx--; render(); } };
+    document.getElementById('nextBtn').onclick = () => { if (idx < DATA.pred.length - 1) { idx++; render(); } };
+    document.getElementById('scrubber').oninput = e => { idx = Number(e.target.value); render(); };
+    document.querySelectorAll('.speed').forEach(b => b.onclick = () => {
+      document.querySelectorAll('.speed').forEach(x => x.classList.remove('active'));
+      b.classList.add('active');
+      speedMs = Number(b.dataset.speed);
+      if (timer) { togglePlay(); togglePlay(); }
+    });
+    document.querySelectorAll('.bm-btn').forEach(b => b.onclick = () => { idx = Number(b.dataset.jump); render(); });
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(t => t.onclick = () => {
+      document.querySelectorAll('.tab').forEach(x => x.classList.remove('active'));
+      t.classList.add('active');
+      ['replay', 'benchmarks', 'methodology'].forEach(name => {
+        document.getElementById('tab-' + name).classList.toggle('hidden', name !== t.dataset.tab);
+      });
+    });
+
+    // Mock NLP Headline Classifier Preview
+    function classifyPreview() {
+      const text = document.getElementById('customHeadline').value.toLowerCase();
+      const rules = [
+        ['armed_conflict', ['war','strike','attack','missile','troops','conflict','invasion']],
+        ['sanctions', ['sanction','embargo','freeze','blacklist']],
+        ['trade_restriction', ['tariff','ban','export control','quota']],
+        ['energy_or_supply_disruption', ['oil','gas','pipeline','opec','supply','shipping']],
+        ['diplomatic_development', ['summit','treaty','talks','ceasefire','envoy','agreement']]
+      ];
+      let cat = 'other_or_uncertain', hits = [];
+      for (const [c, kws] of rules) {
+        const m = kws.filter(k => text.includes(k));
+        if (m.length) { cat = c; hits = m; break; }
+      }
+      const negW = ['conflict','sanction','war','ban','crisis','attack','drop','escalating'];
+      const posW = ['agreement','ceasefire','treaty','peace','surge','deal'];
+      const score = posW.filter(w => text.includes(w)).length - negW.filter(w => text.includes(w)).length;
+      const sl = score > 0 ? 'positive' : score < 0 ? 'negative' : 'neutral';
+      document.getElementById('sandboxResult').innerHTML = `
+        <span class="badge" style="color:var(--blue);border-color:rgba(56,189,248,0.4)">Category: ${cat}</span>
+        <span class="tag ${sl === 'positive' ? 'pos' : sl === 'negative' ? 'neg' : ''}">Sentiment: ${sl} (${score})</span>
+        <span class="tag">Matched: ${hits.length ? hits.join(', ') : 'none'}</span>
+      `;
+    }
+    document.getElementById('testHeadlineBtn').onclick = classifyPreview;
+    classifyPreview();
+    render();
+  </script>
+</body>
+</html>
